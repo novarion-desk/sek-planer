@@ -117,6 +117,7 @@
     </style>
     <!-- Tailwind nach den eigenen Styles laden: gleiche Reihenfolge wie früher mit dem Tailwind-CDN -->
     <link rel="stylesheet" href="vendor/tailwind.css">
+    <style>.bg-teal-50{background:#f0fdfa}.bg-teal-50\/60{background:rgba(240,253,250,.6)}.bg-teal-50\/70{background:rgba(240,253,250,.7)}.hover\:bg-teal-100:hover{background:#ccfbf1}.bg-teal-700{background:#0f766e}.border-teal-200{border-color:#99f6e4}.border-teal-300{border-color:#5eead4}.border-teal-700{border-color:#0f766e}.text-teal-700{color:#0f766e}.text-teal-800{color:#115e59}.text-teal-900{color:#134e4a}.text-teal-950{color:#042f2e}.w-fit{width:fit-content}.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.h-9{height:2.25rem}.pb-2\.5{padding-bottom:.625rem}</style>
 </head>
 <body class="bg-[#F4F6FA] text-slate-800 min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-900">
 
@@ -249,7 +250,7 @@
         </div>
 
         <!-- HANDY: Reiter unten -->
-        <nav id="mobileBottomNav" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 grid grid-cols-3 no-print" style="padding-bottom: env(safe-area-inset-bottom)">
+        <nav id="mobileBottomNav" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 grid grid-cols-4 no-print" style="padding-bottom: env(safe-area-inset-bottom)">
             <button type="button" id="mobTabPlan" onclick="userSwitchTab('plan')" class="flex flex-col items-center gap-0.5 py-2 text-[11px] font-bold text-indigo-700">
                 <i data-lucide="layout-grid" class="w-5 h-5"></i><span>Wochenplan</span>
             </button>
@@ -257,6 +258,7 @@
                 <i data-lucide="check-square" class="w-5 h-5"></i><span>Notizen</span>
                 <span id="openNotesBadgeMobile" class="hidden absolute top-1 left-1/2 ml-2 px-1.5 rounded-full bg-amber-500 text-white text-[10px] font-extrabold">0</span>
             </button>
+            <button type="button" id="mobTabPrep" onclick="userSwitchTab('prep')" class="flex flex-col items-center gap-0.5 py-2 text-[11px] font-bold text-slate-500"><i data-lucide="list-checks" class="w-5 h-5"></i><span>Vorbereiten</span></button>
             <button type="button" id="mobTabHolidays" onclick="userSwitchTab('holidays')" class="flex flex-col items-center gap-0.5 py-2 text-[11px] font-bold text-slate-500">
                 <i data-lucide="calendar-heart" class="w-5 h-5"></i><span>Jahreskalender</span>
             </button>
@@ -304,6 +306,7 @@
                         <span>Notizen &amp; Memos</span>
                         <span id="openNotesBadge" class="hidden px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[10px] font-extrabold">0</span>
                     </button>
+                    <button type="button" id="mainTabPrep" onclick="userSwitchTab('prep')" class="whitespace-nowrap px-2 min-[1180px]:px-4 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 flex items-center gap-1.5"><span>🧰 Vorbereiten</span></button>
                     <button type="button" id="mainTabHolidays" onclick="userSwitchTab('holidays')" class="whitespace-nowrap px-2 min-[1180px]:px-4 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
                         <i data-lucide="calendar-heart" class="w-4 h-4 text-rose-600"></i>
                         <span>Jahreskalender</span>
@@ -481,6 +484,21 @@
             </div>
         </section>
 
+        <!-- ANSICHT: VORBEREITEN -->
+        <section id="prepViewSection" class="hidden flex-1 w-full max-w-3xl mx-auto p-3 md:p-6 flex flex-col gap-3 text-xs" style="padding-bottom:6rem">
+            <h2 class="text-base font-extrabold text-slate-900">🧰 Vorbereiten</h2>
+            <details id="prepAddBox" class="bg-white border border-teal-200 rounded-xl" ontoggle="if(this.open)prepFillSelects()">
+                <summary class="cursor-pointer select-none px-3 py-2.5 font-extrabold text-teal-950">+ Neuer Punkt</summary>
+                <form onsubmit="event.preventDefault(); prepAddFromForm()" class="px-3 pb-3 flex flex-col gap-2">
+                    <label class="font-bold text-slate-700">Lektion<select id="prepSel1" onchange="prepFillSecond()" class="w-full mt-1 border border-slate-300 rounded-lg p-2 bg-white"></select></label>
+                    <label class="font-bold text-slate-700">Parallellektion (optional)<select id="prepSel2" class="w-full mt-1 border border-slate-300 rounded-lg p-2 bg-white"></select></label>
+                    <div id="prepFormChips" class="flex flex-wrap gap-1.5"></div>
+                    <div class="flex gap-2"><input id="prepNewText" type="text" placeholder="Was vorbereiten?" class="flex-1 min-w-0 border border-slate-300 rounded-lg px-2.5 py-2"><button type="submit" class="px-3 py-2 bg-teal-700 text-white rounded-lg font-bold">Hinzufügen</button></div>
+                </form>
+            </details>
+            <div id="prepTabList" class="flex flex-col gap-2"></div>
+        </section>
+
         <!-- ANSICHT 3: FERIEN & SPEZIALTAGE -->
         <section id="holidaysViewSection" class="hidden flex-1 w-full max-w-5xl mx-auto p-4 md:p-6 flex flex-col gap-5">
             <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs flex flex-col gap-5 text-xs">
@@ -653,6 +671,16 @@
                     <button type="button" onclick="openTemplatePicker()" class="px-2.5 py-1 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg font-bold text-slate-800">Vorlage einfügen</button>
                     <button type="button" onclick="saveLessonAsTemplate()" class="px-2.5 py-1 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg font-bold text-slate-800">Diese Lektion als Vorlage speichern</button>
                 </div>
+
+                <!-- VORBEREITEN -->
+                <details id="prepBox" class="bg-teal-50/70 border border-teal-200 rounded-xl shrink-0">
+                    <summary class="cursor-pointer select-none px-3 py-2 font-extrabold text-teal-950 text-xs">🧰 Vorbereiten <span id="prepCount" class="text-teal-700"></span></summary>
+                    <div class="px-3 pb-2.5 flex flex-col gap-1">
+                        <div id="prepList" class="flex flex-col gap-1"></div>
+                        <button type="button" onclick="addPrepRow()" class="self-start text-[11px] font-bold text-teal-800 hover:underline py-1">+ Punkt</button>
+                        <div class="text-[10px] text-teal-700">Tipp: Mit «Drucken:», «Zeigen:», «Digital:» oder «Material:» beginnen. Enter = nächster Punkt.</div>
+                    </div>
+                </details>
 
                 <!-- UNTERRICHTSVERLAUF -->
                 <div class="bg-white border-2 border-slate-300 rounded-2xl overflow-hidden shadow-xs flex flex-col shrink-0">
@@ -1122,7 +1150,7 @@
                                     <button type="button" onclick="clearUniversalRawText()" class="text-[11px] font-bold text-slate-500 hover:text-rose-600">Leeren</button>
                                 </div>
                             </div>
-                            <textarea id="universalRawTextarea" oninput="handleRawTextareaManualInput()" rows="8" placeholder="Lektionenablauf hier hineinkopieren, z. B.&#10;&#10;Lektion 1: Stundentitel&#10;Einstieg: …&#10;Hauptteil: …&#10;Schluss: …&#10;HA: …&#10;&#10;Eine hochgeladene Datei erscheint ebenfalls hier." class="w-full flex-1 resize-y bg-slate-50/60 border border-slate-200 rounded-lg p-2.5 text-xs text-slate-800 leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                            <textarea id="universalRawTextarea" oninput="handleRawTextareaManualInput()" rows="8" placeholder="Lektionenablauf hier hineinkopieren, z. B.&#10;&#10;Lektion 1: Stundentitel&#10;Vorbereiten:&#10;- Drucken: …&#10;Einstieg: …&#10;Hauptteil: …&#10;Schluss: …&#10;HA: …&#10;&#10;Eine hochgeladene Datei erscheint ebenfalls hier." class="w-full flex-1 resize-y bg-slate-50/60 border border-slate-200 rounded-lg p-2.5 text-xs text-slate-800 leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
                         </div>
                     </div>
 
@@ -1135,10 +1163,18 @@
                                 <div>• <strong>Word (.docx) ohne Tabellen</strong> verwenden (Einleitungstext vor «Lektion 1:» wird automatisch ignoriert).</div>
                                 <div>• Jede 45-Min-Stunde so aufbauen:</div>
                                 <pre class="bg-white border border-indigo-200 rounded p-1.5 text-[10px] font-mono text-slate-800 overflow-x-auto">Lektion 1: Stundentitel
+Vorbereiten:
+- Drucken: Blatt 1 (1× pro SuS)
+- Zeigen: Blatt 4 (Beamer)
+- Digital: Lightning-Frage erfassen
+- Material: 2 Schilder
 Einstieg: ...
 Hauptteil: ...
 Schluss: ...
 HA: ...</pre>
+                                <div>• <strong>Vorbereiten</strong> ist freiwillig und steht zwischen Titel und Einstieg. Jede Zeile mit «-» wird eine Checkbox.</div>
+                                <div>• <strong>Drucken:</strong> Blatt und Anzahl · <strong>Zeigen:</strong> nur projizieren · <strong>Digital:</strong> Apps, Fragen, Medien · <strong>Material:</strong> mitnehmen oder bereitlegen (auch schon verteilte Blätter)</div>
+                                <div>• Nicht benötigte Zeilen weglassen.</div>
                                 <button type="button" onclick="copyNotebookPrompt()" class="self-start px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded font-bold text-[10.5px]">
                                     📋 Prompt für NotebookLM / Gemini kopieren
                                 </button>
@@ -2698,6 +2734,9 @@ HA: ...</pre>
                     const key = `${formatDateISO(d)}_${s.id}`;
                     lessons[key] = { trackOverride: x[5] || '', unit: x[1], title: x[0], einstieg: x[2], hauptteil: x[3], schluss: x[4], homework: n % 3 === 1 ? 'Arbeitsblatt fertig lösen' : '', homeworkDueToday: n % 4 === 2 ? 'Vokabeln S. 12' : '' };
                     if (subj === 'D' && n === 2) lessons[key].todos = [{ id: Date.now() + n, text: 'Kopien für die nächste Lektion machen', done: false }];
+                    if ((subj === 'D' || subj === 'E') && n <= 12) lessons[key].todos = [...(lessons[key].todos || []), ...(subj === 'D'
+                        ? ['Drucken: Arbeitsblatt (1× pro SuS)', 'Zeigen: Satzanfänge (Beamer)', 'Digital: Lightning-Frage erfassen', 'Material: 2 Schilder']
+                        : ['Drucken: Workbook-Zusatzblatt (1× pro SuS)', 'Digital: Audio testen']).map((text, k) => ({ id: Date.now() + i * 100 + k + offset, text, done: false, prep: true }))];
                     if (subj === 'GESCHICHTE' && n === 2) lessons[key].isExam = true;
                 });
             });
@@ -2926,6 +2965,7 @@ HA: ...</pre>
             renderCalendar();
             updateOpenNotesBadge();
             if (!document.getElementById('holidaysViewSection').classList.contains('hidden')) renderSpecialDaysTable();
+            renderPrepTab();
             showToast(`Schuljahr ${newYear} geladen!`);
         }
 
@@ -3168,6 +3208,7 @@ HA: ...</pre>
             updateOpenNotesBadge();
             if (!document.getElementById('notesViewSection').classList.contains('hidden')) renderNotesOverview();
             if (!document.getElementById('holidaysViewSection').classList.contains('hidden')) renderSpecialDaysTable();
+            renderPrepTab();
         }
 
         // ---------- 3-Wege-Abgleich (lokal / Cloud / letzter gemeinsamer Stand) ----------
@@ -3694,22 +3735,24 @@ HA: ...</pre>
             const wrapper = document.getElementById('planWithSidebarWrapper');
             const notesSec = document.getElementById('notesViewSection');
             const holSec = document.getElementById('holidaysViewSection');
+            const prepSec = document.getElementById('prepViewSection');
+            const btnPrep = document.getElementById('mainTabPrep');
             const btnPlan = document.getElementById('mainTabPlan');
             const btnNotes = document.getElementById('mainTabNotes');
             const btnHol = document.getElementById('mainTabHolidays');
             const wdWrap = document.getElementById('weekDayToggleWrap');
 
-            [wrapper, notesSec, holSec].forEach(s => s.classList.add('hidden'));
+            [wrapper, notesSec, holSec, prepSec].forEach(s => s.classList.add('hidden'));
             document.getElementById('subjectFilterBar')?.classList.toggle('hidden', !(tab === 'plan' && viewMode === 'subject'));
             document.getElementById('svBulkBar')?.classList.toggle('hidden', !(tab === 'plan' && viewMode === 'subject' && svSelect.on));
-            [['plan', 'mobTabPlan'], ['notes', 'mobTabNotes'], ['holidays', 'mobTabHolidays']].forEach(([t, id]) => {
+            [['plan', 'mobTabPlan'], ['notes', 'mobTabNotes'], ['prep', 'mobTabPrep'], ['holidays', 'mobTabHolidays']].forEach(([t, id]) => {
                 const el = document.getElementById(id);
                 if (el) el.className = `${id === 'mobTabNotes' ? 'relative ' : ''}flex flex-col items-center gap-0.5 py-2 text-[11px] font-bold ${t === tab ? 'text-indigo-700' : 'text-slate-500'}`;
             });
             window.scrollTo(0, 0);
             const tabOff = "whitespace-nowrap px-4 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 flex items-center gap-1.5";
             const tabOn = "whitespace-nowrap px-4 py-1.5 rounded-lg bg-white text-slate-900 shadow-2xs flex items-center gap-1.5";
-            [btnPlan, btnNotes, btnHol].forEach(b => b.className = tabOff);
+            [btnPlan, btnNotes, btnPrep, btnHol].forEach(b => b.className = tabOff);
             document.getElementById('planContextBar')?.classList.toggle('hidden', tab !== 'plan');
             requestAnimationFrame(syncHeaderHeightVar); setTimeout(syncHeaderHeightVar, 50);
 
@@ -3724,6 +3767,11 @@ HA: ...</pre>
                 btnNotes.className = tabOn;
                 populateNotesClassFilter();
                 renderNotesOverview();
+            } else if (tab === 'prep') {
+                prepSec.classList.remove('hidden');
+                wdWrap.classList.add('hidden');
+                btnPrep.className = tabOn;
+                prepInitTab();
             } else {
                 holSec.classList.remove('hidden');
                 wdWrap.classList.add('hidden');
@@ -4257,11 +4305,11 @@ HA: ...</pre>
                 }
                 if (!l || !lessonTopicLabel(l, 1)) {
                     return `<button type="button" ${clickAttr(x)} class="w-full text-left rounded-lg border border-dashed ${isToday ? 'border-indigo-300 bg-indigo-50/40' : 'border-slate-300 bg-white/60'} px-2.5 py-2 hover:border-indigo-400 hover:bg-indigo-50/40 ${past ? 'opacity-60' : ''} ${selRing(x)}">
-                        ${head}${chips}<div class="text-[11px] italic text-slate-400 mt-0.5">Noch nicht geplant</div></button>`;
+                        ${head}${chips}<div class="text-[11px] italic text-slate-400 mt-0.5">Noch nicht geplant</div>${prepBadge(x.key, l, 'span')}</button>`;
                 }
                 const ehs = [['E', l.einstieg], ['H', l.hauptteil || l.notes], ['S', l.schluss]]
                     .map(([k, v]) => v && htmlToPlainText(v).trim() ? `<span class="font-extrabold text-indigo-700">${k}:</span> ${escapeHtml(plainSnippet(v, 70))}` : '').filter(Boolean).join(' ');
-                const openTodos = (l.todos || []).filter(t => !t.done).length;
+                const openTodos = (l.todos || []).filter(t => !t.done && !t.prep).length;
                 const lt = lessonTodoTone(l, x.iso);
                 const tr = getEffectiveTrack(l, x.slot);
                 return `<button type="button" ${clickAttr(x)} class="w-full text-left rounded-lg border bg-white px-2.5 py-2 shadow-2xs hover:border-indigo-400 hover:shadow-xs ${isToday ? 'border-indigo-400 ring-1 ring-indigo-200' : l.isExam ? 'border-rose-300' : 'border-slate-200'} ${past ? 'opacity-60' : ''} ${selRing(x)}">
@@ -4271,6 +4319,7 @@ HA: ...</pre>
                             ${tr ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${trackChipClass(tr)}">${escapeHtml(plainSnippet(tr, 30))}</span>` : ''}
                             ${l.unit ? `<span class="text-slate-500 text-[10.5px] font-semibold truncate max-w-full">${escapeHtml(plainSnippet(l.unit, 50))}</span>` : ''}
                             ${openTodos ? `<span class="td-pill tone-${lt ? lt.k : 'week'}" title="${lt ? TONE_LABEL[lt.k] : ''}">${openTodos} Pendenz${openTodos > 1 ? 'en' : ''}</span>` : ''}
+                            ${prepBadge(x.key || x.lessonKey, l, 'span')}
                         </div>
                         ${l.title ? `<div class="text-[12px] font-extrabold text-slate-900 mt-1 leading-snug">${escapeHtml(plainSnippet(l.title, 90))}</div>` : ''}
                         ${ehs ? `<div class="text-[11px] text-slate-600 mt-0.5 leading-snug line-clamp-3">${ehs}</div>` : ''}
@@ -4522,7 +4571,7 @@ HA: ...</pre>
                     const key = `${iso}_${slot.id}`;
                     const data = lessonsStore[key] || { homeworkDueToday: "", isExam: false, trackOverride: "", unit: "", title: "", einstieg: "", hauptteil: "", schluss: "", notes: "", homework: "", link: "", audioClips: [], todos: [] };
                     const style = getStyleForSlot(slot.subject, slot.className);
-                    const openTodos = (data.todos || []).filter(t => !t.done).length;
+                    const openTodos = (data.todos || []).filter(t => !t.done && !t.prep).length;
                     const ltn = lessonTodoTone(data, iso);
                     const ehsHtml = buildCompactEHSHtml(data);
                     const activeTrack = getEffectiveTrack(data, slot);
@@ -4567,6 +4616,7 @@ HA: ...</pre>
                         <div class="p-3 flex-1 flex flex-col gap-1.5 text-xs text-slate-700 leading-relaxed min-h-[110px]">
                             ${data.isExam ? `<div class="bg-rose-600 text-white rounded-lg px-2 py-0.5 text-[10px] font-extrabold tracking-wide uppercase inline-block w-fit">📝 Prüfung / Lernkontrolle</div>` : ''}
                             ${data.homeworkDueToday ? `<div class="bg-sky-50 border border-sky-200 text-sky-900 rounded-lg px-2 py-1 text-[10.5px] font-extrabold leading-snug">📌 HA auf heute: <span class="whitespace-pre-line">${escapeHtml(data.homeworkDueToday)}</span></div>` : ''}
+                            ${prepBadge(key, data, 'button')}
                             ${data.title ? `<div class="font-extrabold text-slate-900">${escapeHtml(data.title)}</div>` : ''}
                             <div class="lesson-card-body text-[11px] text-slate-600 flex flex-col gap-0.5">${ehsHtml || `<span class="text-slate-300 italic">Klicken zum Planen...</span>`}</div>
                             ${data.homework ? `<div class="mt-auto pt-1.5 border-t border-slate-100 text-[10.5px] font-semibold text-slate-500 whitespace-pre-line line-clamp-3">➔ HA auf nächste Lektion: ${escapeHtml(data.homework)}</div>` : ''}
@@ -4585,6 +4635,244 @@ HA: ...</pre>
         // =========================================================================
         // 4B. SCHNELL-NOTIZ
         // =========================================================================
+        // ---------- 🧰 Vorbereiten: gleiche Daten wie Lektions-Pendenzen, mit Merkmal prep ----------
+        function prepItems(l) { return ((l && l.todos) || []).filter(t => t.prep && (t.text || '').trim()); }
+        function prepBadge(key, l, tag) {
+            const items = prepItems(l);
+            if (!items.length || !key) return '';
+            const done = items.filter(t => t.done).length, all = done === items.length;
+            return `<${tag} ${tag === 'button' ? 'type="button"' : 'role="button"'} data-prep-badge onclick="event.stopPropagation(); event.preventDefault(); openPrepPopup(${jsArg(key)})" class="w-fit px-2 py-1 rounded-lg border text-[11px] font-extrabold no-print ${all ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-teal-50 border-teal-300 text-teal-900'}">🧰 ${done}/${items.length}${all ? ' ✓' : ''}</${tag}>`;
+        }
+        function prepUpdateCount() {
+            const it = tempLessonTodos.filter(t => t.prep && t.text.trim());
+            document.getElementById('prepCount').textContent = it.length ? `(${it.filter(t => t.done).length}/${it.length})` : '';
+        }
+        function renderPrepList(initial) {
+            const box = document.getElementById('prepList');
+            const rows = tempLessonTodos.filter(t => t.prep);
+            box.innerHTML = rows.map(t => `<div class="flex items-center gap-2">
+                <input type="checkbox" ${t.done ? 'checked' : ''} onchange="prepSet('${t.id}','done',this.checked)" class="w-4 h-4 shrink-0">
+                <input type="text" data-prep-input="${t.id}" value="${escapeHtml(t.text)}" oninput="prepSet('${t.id}','text',this.value)" onkeydown="prepKey(event,'${t.id}')" placeholder="z. B. Drucken: Blatt 1" class="flex-1 min-w-0 bg-white border border-teal-200 rounded px-2 py-1 text-xs ${t.done ? 'line-through text-slate-400' : ''}">
+                <button type="button" onclick="prepRemove('${t.id}')" aria-label="Punkt löschen" class="text-slate-400 hover:text-rose-600 font-bold px-1">✕</button></div>`).join('');
+            if (initial) {
+                const d = document.getElementById('prepBox');
+                d.open = rows.some(t => !t.done);
+                if (!d.dataset.bound) { d.dataset.bound = '1'; d.addEventListener('toggle', () => { if (d.open && !tempLessonTodos.some(t => t.prep)) addPrepRow(); }); }
+            }
+            prepUpdateCount();
+        }
+        function addPrepRow(afterId) {
+            const t = { id: Date.now() + Math.random(), text: '', done: false, prep: true };
+            const i = afterId ? tempLessonTodos.findIndex(x => String(x.id) === String(afterId)) : -1;
+            if (i >= 0) tempLessonTodos.splice(i + 1, 0, t); else tempLessonTodos.push(t);
+            renderPrepList();
+            document.querySelector(`[data-prep-input="${t.id}"]`)?.focus();
+        }
+        function prepSet(id, field, val) {
+            const t = tempLessonTodos.find(x => String(x.id) === String(id));
+            if (!t) return;
+            t[field] = val;
+            if (field === 'done') renderPrepList(); else prepUpdateCount();
+        }
+        function prepRemove(id) {
+            const i = tempLessonTodos.findIndex(x => String(x.id) === String(id));
+            if (i >= 0) tempLessonTodos.splice(i, 1);
+            renderPrepList();
+        }
+        function prepKey(e, id) {
+            const t = tempLessonTodos.find(x => String(x.id) === String(id));
+            if (e.key === 'Enter') { e.preventDefault(); if (t && t.text.trim()) addPrepRow(id); }
+            else if (e.key === 'Backspace' && t && !t.text) {
+                e.preventDefault();
+                const rows = tempLessonTodos.filter(x => x.prep), i = rows.indexOf(t), prev = rows[i - 1];
+                prepRemove(id);
+                if (prev) document.querySelector(`[data-prep-input="${prev.id}"]`)?.focus();
+            }
+        }
+        function mergeImportedPrep(lesson, list) {
+            if (!list || !list.length) return;      // Import ohne «Vorbereiten» ändert nichts
+            const todos = Array.isArray(lesson.todos) ? lesson.todos : [];
+            const have = new Set(todos.filter(t => t.prep).map(t => t.text.trim().toLowerCase()));
+            const fresh = [];
+            list.forEach((text, i) => { const k = text.trim().toLowerCase(); if (!have.has(k)) { have.add(k); fresh.push({ id: Date.now() + i + Math.random(), text, done: false, prep: true }); } });
+            lesson.todos = [...todos, ...fresh];    // Vorhandenes (auch Handerfasstes) wird nie gelöscht
+        }
+        // ---------- Abhaken von aussen ----------
+        var prepView = { mode: '', key: '', monday: null, print: false };
+        function prepLessonLabel(key) {
+            const [iso, slotId] = key.split('_');
+            const s = weeklyTemplate.find(x => x.id === slotId) || {};
+            const wd = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][new Date(`${iso}T12:00:00`).getDay()];
+            return `${wd} ${formatDateCH(iso)} · ${s.start || ''} · ${s.subject || ''} ${s.className || ''}${lessonsStore[key]?.title ? ' · ' + lessonsStore[key].title : ''}`;
+        }
+        function openPrepPopup(key) { prepView = { mode: 'lesson', key, monday: null, print: false }; drawPrepOverlay(); }
+        function closePrepOverlay() { document.getElementById('prepOverlay')?.remove(); }
+        function togglePrepOutside(key, id, checked) {
+            const t = lessonsStore[key]?.todos?.find(x => String(x.id) === String(id));
+            if (!t) return;
+            t.done = checked;
+            saveAllState();
+            renderCalendar();
+            if (document.getElementById('prepOverlay')) drawPrepOverlay();
+            renderPrepTab();
+        }
+        function drawPrepOverlay() {
+            let el = document.getElementById('prepOverlay');
+            if (!el) {
+                el = document.createElement('div'); el.id = 'prepOverlay';
+                el.className = 'fixed inset-0 bg-slate-900/60 flex items-center justify-center p-3';
+                el.style.zIndex = 90;
+                el.onclick = e => { if (e.target === el) closePrepOverlay(); };
+                document.body.appendChild(el);
+            }
+            const body = prepItems(lessonsStore[prepView.key]).map(t => prepRowHtml(prepView.key, t, false)).join('');
+            el.innerHTML = `<div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg flex flex-col text-xs" style="max-height:85dvh"><div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between"><span class="text-base font-extrabold text-slate-900">🧰 Vorbereiten</span><button type="button" onclick="closePrepOverlay()" aria-label="Schliessen" class="text-lg font-bold text-slate-500 px-2">✕</button></div><div class="overflow-y-auto px-4 py-2"><div class="text-[11px] font-bold text-slate-500 mb-1">${escapeHtml(prepLessonLabel(prepView.key))}</div>${body}</div></div>`;
+        }
+
+        // ---------- Reiter «Vorbereiten» ----------
+        var prepTab = { monday: null, print: false, inline: '', type: 'Drucken', missedOpen: false };
+        const PREP_TYPES = ['Drucken', 'Zeigen', 'Digital', 'Material'];
+        function prepHideEmpty() { try { return localStorage.getItem('sekPlaner_prepHideEmpty') === '1'; } catch (e) { return !!prepTab.hideEmpty; } }
+        function prepToggleEmpty() { const v = !(prepTab.hideEmpty ?? prepHideEmpty()); prepTab.hideEmpty = v; try { localStorage.setItem('sekPlaner_prepHideEmpty', v ? '1' : '0'); } catch (e) {} renderPrepTab(); }
+        function prepThisMonday() { const m = getMonday(new Date()); if ((new Date().getDay() + 6) % 7 > 4) m.setDate(m.getDate() + 7); return m; }
+        function prepInitTab() {
+            if (!prepTab.monday) prepTab.monday = prepThisMonday();
+            prepTab.inline = '';
+            prepDrawFormChips();
+            if (document.getElementById('prepAddBox').open) prepFillSelects();
+            renderPrepTab();
+        }
+        function prepSlotsOfWeek(monday) {
+            const out = [];
+            weeklyTemplate.forEach(s => {
+                const d = new Date(monday); d.setDate(monday.getDate() + s.day);
+                const iso = formatDateISO(d);
+                if (!isSlotCancelled(iso, s)) out.push({ key: `${iso}_${s.id}`, iso, slot: s });
+            });
+            return out.sort((a, b) => a.iso.localeCompare(b.iso) || a.slot.start.localeCompare(b.slot.start));
+        }
+        function prepShortLabel(x) {
+            const wd = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][new Date(`${x.iso}T12:00:00`).getDay()];
+            const [, m, d] = x.iso.split('-');
+            return `${wd} ${+d}.${+m}. ${x.slot.start} · ${x.slot.subject} ${x.slot.className}`;
+        }
+        function prepUpcoming() {
+            const today = formatDateISO(new Date()), end = schoolYearRange(currentSchoolYear).end, weeks = [];
+            const m = getMonday(new Date());
+            for (let i = 0; i < 53 && formatDateISO(m) <= end; i++, m.setDate(m.getDate() + 7)) {
+                const items = prepSlotsOfWeek(new Date(m)).filter(x => x.iso >= today && x.iso <= end);
+                if (items.length) weeks.push({ kw: getWeekNumber(new Date(m)), items });
+            }
+            return weeks;
+        }
+        function prepOptions(weeks, filter) {
+            return weeks.map(w => {
+                const o = w.items.filter(filter).map(x => `<option value="${escapeHtml(x.key)}">${escapeHtml(prepShortLabel(x) + (lessonsStore[x.key]?.title ? ' · ' + lessonsStore[x.key].title : ''))}</option>`).join('');
+                return o ? `<optgroup label="KW ${w.kw}">${o}</optgroup>` : '';
+            }).join('');
+        }
+        function prepFillSelects() {
+            const a = document.getElementById('prepSel1'), old = a.value;
+            a.innerHTML = prepOptions(prepUpcoming(), () => true);
+            if (old && [...a.options].some(o => o.value === old)) a.value = old;
+            prepFillSecond();
+        }
+        // Parallellektion: gleiches Fach, andere Klasse, ab der Woche der ersten Lektion
+        function prepFillSecond() {
+            const key = document.getElementById('prepSel1').value || '', b = document.getElementById('prepSel2'), old = b.value;
+            const [iso, slotId] = key.split('_');
+            const s = weeklyTemplate.find(x => x.id === slotId);
+            const from = iso ? formatDateISO(getMonday(new Date(`${iso}T12:00:00`))) : '';
+            const opts = s ? prepOptions(prepUpcoming(), x => x.slot.subject === s.subject && x.slot.className !== s.className && x.iso >= from) : '';
+            b.innerHTML = `<option value="">${opts ? '— keine —' : '— keine Parallelklasse in diesem Fach —'}</option>` + opts;
+            if (old && [...b.options].some(o => o.value === old)) b.value = old;
+        }
+        function prepChipsHtml() {
+            return PREP_TYPES.map(t => `<button type="button" aria-pressed="${prepTab.type === t}" onclick="prepSetType('${t}')" class="px-3 py-1.5 rounded-full border font-bold ${prepTab.type === t ? 'bg-teal-700 text-white border-teal-700' : 'bg-white text-slate-700 border-slate-300'}">${t}</button>`).join('');
+        }
+        function prepDrawFormChips() { document.getElementById('prepFormChips').innerHTML = prepChipsHtml(); }
+        function prepSetType(t) {
+            prepTab.type = prepTab.type === t ? '' : t;
+            prepDrawFormChips();
+            const c = document.getElementById('prepInlineChips');
+            if (c) c.innerHTML = prepChipsHtml();
+        }
+        function prepAddItem(key, raw) {
+            let text = (raw || '').trim();
+            if (!text) return false;
+            if (prepTab.type && !/^(drucken|zeigen|digital|material)\s*:/i.test(text)) text = `${prepTab.type}: ${text}`;
+            const l = lessonsStore[key] || (lessonsStore[key] = blankLesson());
+            if (!Array.isArray(l.todos)) l.todos = [];
+            l.todos.push({ id: Date.now() + Math.random(), text, done: false, prep: true });
+            return true;
+        }
+        function prepAddFromForm() {
+            if (!requireCloudReady()) return;
+            const k1 = document.getElementById('prepSel1').value, k2 = document.getElementById('prepSel2').value, input = document.getElementById('prepNewText');
+            if (!k1 || !input.value.trim()) { showToast('Bitte Lektion wählen und Text eingeben.'); return; }
+            const keys = k2 && k2 !== k1 ? [k1, k2] : [k1];
+            keys.forEach(k => prepAddItem(k, input.value));
+            input.value = ''; input.focus();
+            saveAllState(); renderCalendar(); renderPrepTab();
+            showToast(keys.length === 2 ? 'In beiden Lektionen erfasst.' : 'Erfasst.');
+        }
+        function prepOpenInline(key) { prepTab.inline = prepTab.inline === key ? '' : key; renderPrepTab(); document.getElementById('prepInlineText')?.focus(); }
+        function prepAddInline(key) {
+            if (!requireCloudReady()) return;
+            if (!prepAddItem(key, document.getElementById('prepInlineText').value)) return;
+            saveAllState(); renderCalendar(); renderPrepTab();
+            document.getElementById('prepInlineText')?.focus();
+        }
+        function prepDeleteOutside(key, id) {
+            const l = lessonsStore[key], i = (l?.todos || []).findIndex(x => String(x.id) === String(id));
+            if (i < 0) return;
+            const [t] = l.todos.splice(i, 1);
+            const redraw = () => { saveAllState(); renderCalendar(); renderPrepTab(); };
+            redraw();
+            showUndoToast('Punkt gelöscht.', () => { l.todos.splice(i, 0, t); redraw(); });
+        }
+        function prepRowHtml(key, t, canDelete) {
+            return `<div class="flex items-start gap-2"><label class="flex-1 min-w-0 flex items-start gap-2.5 py-1.5 cursor-pointer"><input type="checkbox" ${t.done ? 'checked' : ''} onchange="togglePrepOutside(${jsArg(key)}, '${t.id}', this.checked)" class="w-5 h-5 shrink-0"><span class="text-[13px] break-words ${t.done ? 'line-through text-slate-400' : 'font-semibold text-slate-800'}">${escapeHtml(t.text)}</span></label>${canDelete ? `<button type="button" onclick="prepDeleteOutside(${jsArg(key)}, '${t.id}')" aria-label="Punkt löschen" class="text-slate-300 hover:text-rose-600 font-bold px-2 py-1.5">✕</button>` : ''}</div>`;
+        }
+        function prepShift(n) { if (n === 0) prepTab.monday = prepThisMonday(); else prepTab.monday.setDate(prepTab.monday.getDate() + 7 * n); prepTab.inline = ''; renderPrepTab(); }
+        function renderPrepTab() {
+            const sec = document.getElementById('prepViewSection'), box = document.getElementById('prepTabList');
+            if (!sec || sec.classList.contains('hidden') || !prepTab.monday) return;
+            const draft = document.getElementById('prepInlineText')?.value || '', draftKey = document.getElementById('prepInlineText')?.dataset.key;
+            const hide = prepTab.hideEmpty ?? prepHideEmpty();
+            const isPrint = t => /^drucken\s*:/i.test(t.text);
+            const slots = prepSlotsOfWeek(prepTab.monday);
+            const shownKeys = new Set(slots.map(x => x.key));
+            const today = formatDateISO(new Date());
+            // Verpasst: Offenes aus vergangenen Lektionen ausserhalb der angezeigten Woche
+            const missed = Object.keys(lessonsStore).filter(k => k.split('_')[0] < today && !shownKeys.has(k))
+                .map(k => ({ k, items: prepItems(lessonsStore[k]).filter(t => !t.done && (!prepTab.print || isPrint(t))) })).filter(x => x.items.length).sort((a, b) => a.k.localeCompare(b.k));
+            const from = formatDateISO(prepTab.monday), isNow = from === formatDateISO(prepThisMonday());
+            const all = slots.flatMap(x => prepItems(lessonsStore[x.key]).filter(t => !prepTab.print || isPrint(t)));
+            const chip = (on, txt, js) => `<button type="button" aria-pressed="${on}" onclick="${js}" class="px-3 py-1.5 rounded-full border font-bold ${on ? 'bg-teal-700 text-white border-teal-700' : 'bg-white text-slate-700 border-slate-300'}">${txt}</button>`;
+            let html = `<div class="flex items-center gap-2"><button type="button" onclick="prepShift(-1)" aria-label="Vorherige Woche" class="px-3.5 py-2 bg-white border border-slate-300 rounded-lg font-bold">‹</button><div class="flex-1 text-center"><div class="font-extrabold text-slate-900 text-sm">KW ${getWeekNumber(prepTab.monday)} · ab ${formatDateCH(from)}</div><div class="text-slate-500">${all.length ? `${all.filter(t => t.done).length} von ${all.length} erledigt` : 'Noch nichts erfasst'}${isNow ? '' : ` · <button type="button" onclick="prepShift(0)" class="text-indigo-700 font-bold underline">zur aktuellen Woche</button>`}</div></div><button type="button" onclick="prepShift(1)" aria-label="Nächste Woche" class="px-3.5 py-2 bg-white border border-slate-300 rounded-lg font-bold">›</button></div>
+                <div class="flex flex-wrap gap-1.5">${chip(!prepTab.print, 'Alles', 'prepTab.print=false; renderPrepTab()')}${chip(prepTab.print, 'Nur Drucken', 'prepTab.print=true; renderPrepTab()')}${prepTab.print ? '' : chip(hide, 'Leere ausblenden', 'prepToggleEmpty()')}</div>`;
+            if (missed.length) html += `<details class="bg-rose-50 border border-rose-200 rounded-xl px-3 py-2" ${prepTab.missedOpen ? 'open' : ''} ontoggle="prepTab.missedOpen=this.open"><summary class="cursor-pointer font-extrabold text-rose-800">Verpasst (${missed.reduce((n, x) => n + x.items.length, 0)})</summary>${missed.map(x => `<div class="pt-2"><div class="text-[11px] font-bold text-slate-600">${escapeHtml(prepLessonLabel(x.k))}</div>${x.items.map(t => prepRowHtml(x.k, t, true)).join('')}</div>`).join('')}</details>`;
+            let shown = 0;
+            slots.forEach(x => {
+                const l = lessonsStore[x.key];
+                const items = prepItems(l).filter(t => !prepTab.print || isPrint(t));
+                const open = prepTab.inline === x.key;
+                if (!items.length && !open && (prepTab.print || hide)) return;
+                shown++;
+                const all = items.length && items.every(t => t.done);
+                const topic = l?.title || '';
+                const plus = `<button type="button" onclick="prepOpenInline(${jsArg(x.key)})" aria-label="Punkt zu dieser Lektion hinzufügen" class="shrink-0 w-10 h-9 rounded-lg border border-teal-300 bg-teal-50 text-teal-900 text-lg font-bold">+</button>`;
+                const slim = !items.length;
+                html += `<div class="bg-white border ${all ? 'border-emerald-300' : 'border-slate-200'} rounded-xl px-3 ${slim ? 'py-1' : 'py-2'}"><div class="flex items-center gap-2"><div class="flex-1 min-w-0"><div class="font-extrabold ${slim ? 'text-slate-500 truncate' : 'text-indigo-900'}">${escapeHtml(prepShortLabel(x))}${slim && topic ? ' · ' + escapeHtml(topic) : ''}</div>${slim ? '' : `<div class="text-slate-500 truncate">${escapeHtml(topic || 'Noch nicht geplant')}${all ? ' · ✓ alles erledigt' : ''}</div>`}</div>${plus}</div>${items.map(t => prepRowHtml(x.key, t, true)).join('')}${open ? `<div class="flex flex-col gap-1.5 pt-2 pb-1"><div id="prepInlineChips" class="flex flex-wrap gap-1.5">${prepChipsHtml()}</div><div class="flex gap-2"><input id="prepInlineText" data-key="${escapeHtml(x.key)}" type="text" placeholder="Was vorbereiten?" onkeydown="if(event.key==='Enter'){event.preventDefault(); prepAddInline(${jsArg(x.key)})} else if(event.key==='Escape'){prepOpenInline(${jsArg(x.key)})}" class="flex-1 min-w-0 border border-teal-300 rounded-lg px-2.5 py-2"><button type="button" onclick="prepAddInline(${jsArg(x.key)})" class="px-3 py-2 bg-teal-700 text-white rounded-lg font-bold">OK</button></div></div>` : ''}</div>`;
+            });
+            if (!shown) html += `<div class="py-8 text-center text-slate-500 italic">${prepTab.print ? 'In dieser Woche gibt es keine Druckaufträge.' : slots.length ? 'Keine Lektion mit Punkten.' : 'In dieser Woche sind keine Lektionen.'}</div>`;
+            box.innerHTML = html;
+            const inp = document.getElementById('prepInlineText');
+            if (inp && draftKey === inp.dataset.key && draft && !prepItems(lessonsStore[draftKey]).some(t => t.text.endsWith(draft.trim()))) inp.value = draft;
+        }
+
+        // ---------- Schnell-Pendenz-Hilfen ----------
         function openQuickNoteModal(lessonKey, label) {
             if (!requireCloudReady()) return;
             activeQuickNoteKey = lessonKey;
@@ -4609,7 +4897,7 @@ HA: ...</pre>
                 box.innerHTML = `<div class="text-[11px] text-slate-400 italic">Noch keine Pendenzen in dieser Lektion.</div>`;
                 return;
             }
-            box.innerHTML = todos.map((t, idx) => `
+            box.innerHTML = todos.map((t, idx) => t.prep ? '' : `
                 <div class="flex items-center justify-between bg-amber-50/70 border border-amber-200/80 rounded-lg px-2.5 py-1 text-[11px]">
                     <span class="${t.done ? 'line-through text-slate-400' : 'font-semibold text-slate-800'}">• ${escapeHtml(t.text)}</span>
                     <button type="button" onclick="toggleQuickTodo(${idx})" class="text-[10px] font-bold text-indigo-600 hover:underline">${t.done ? 'Öffnen' : 'Erledigt'}</button>
@@ -4797,6 +5085,7 @@ HA: ...</pre>
 
             renderAudioClipsList();
             renderModalTodosList();
+            renderPrepList(true);
             updateParallelPreview();
 
             const modalEl = document.getElementById('lessonModal');
@@ -4868,7 +5157,7 @@ HA: ...</pre>
                 if (top) parts.push(`HA auf heute: ${top}`);
             }
             if (document.getElementById('parIncMisc').checked) {
-                const nT = (tempLessonTodos || []).length, nA = (tempAudioClips || []).filter(c => (c.transcript || '').trim()).length;
+                const nT = (tempLessonTodos || []).filter(t => !t.prep || t.text.trim()).length, nA = (tempAudioClips || []).filter(c => (c.transcript || '').trim()).length;
                 if (nT) parts.push(`${nT} Pendenz${nT > 1 ? 'en' : ''}`);
                 if (nA) parts.push(`${nA} Sprachmemo-Text${nA > 1 ? 'e' : ''} (ohne Aufnahme)`);
             }
@@ -5006,7 +5295,7 @@ HA: ...</pre>
                 homeworkTargetKey: hwTargetKey,
                 audioClips: tempAudioClips,
                 files: tempFiles.map(f => ({ ...f })),
-                todos: tempLessonTodos
+                todos: (tempLessonTodos = tempLessonTodos.filter(t => !t.prep || t.text.trim()))
             };
 
             // Alte «HA auf heute» entfernen, wenn Ziel gewechselt oder HA gelöscht wurde
@@ -5070,6 +5359,7 @@ HA: ...</pre>
             tempLessonTodos = [];
             renderAudioClipsList();
             renderModalTodosList();
+            renderPrepList(true);
             updateParallelPreview();
 
             document.getElementById('restoreLessonBtn').classList.remove('hidden');
@@ -5092,6 +5382,7 @@ HA: ...</pre>
             tempLessonTodos = b.todos;
             renderAudioClipsList();
             renderModalTodosList();
+            renderPrepList(true);
             updateParallelPreview();
 
             document.getElementById('restoreLessonBtn').classList.add('hidden');
@@ -5451,10 +5742,17 @@ Text:
 WICHTIG: Schreibe KEINE Einleitung und KEINE Tabelle, sondern beginne direkt mit «Lektion 1:». Nutze für jede Lektion exakt dieses Format und trenne die Lektionen durch genau eine Leerzeile:
 
 Lektion 1: [Kurzer Stundentitel]
+Vorbereiten:
+- Drucken: [Blatt und Anzahl]
+- Zeigen: [nur projizieren]
+- Digital: [Apps, Fragen, Medien]
+- Material: [mitnehmen oder bereitlegen]
 Einstieg: [Aktivierender Einstieg, ca. 5-10 Min]
 Hauptteil: [Erarbeitung, Aufgaben, Sozialform, Material]
 Schluss: [Sicherung / Ausblick, ca. 5 Min]
-HA: [Hausaufgabe auf nächste Stunde]`;
+HA: [Hausaufgabe auf nächste Stunde]
+
+Regeln für «Vorbereiten»: eine Zeile pro Punkt, mit «- » beginnen. Drucken: = Blatt und Anzahl; Zeigen: = nur projizieren; Digital: = Apps, Fragen, Medien; Material: = mitnehmen oder bereitlegen (auch schon verteilte Blätter). Nenne nur Blätter und Material, die in den Unterlagen vorkommen. Erfinde nichts. Nicht benötigte Zeilen weglassen; ohne Vorbereitung den ganzen Block weglassen.`;
             navigator.clipboard?.writeText(promptText);
             showToast("Format-Prompt für NotebookLM / Gemini kopiert!");
         }
@@ -5740,10 +6038,14 @@ HA: [Hausaufgabe auf nächste Stunde]`;
             const prompt = `Gliedere den folgenden Unterrichtstext sauber in einzelne 45-Minuten-Lektionen. Ignoriere Einleitungen oder Dokumenttitel vor der ersten Lektion.
 Nutze für JEDE Lektion exakt dieses Format und trenne die Lektionen durch genau eine Leerzeile:
 Lektion 1: [Kurzer Stundentitel]
+Vorbereiten:
+- [Drucken:/Zeigen:/Digital:/Material: …]
 Einstieg: [Falls erkennbar, sonst weglassen]
 Hauptteil: [Inhalt / Aufgaben / Material]
 Schluss: [Falls erkennbar, sonst weglassen]
 HA: [Falls Hausaufgaben erwähnt sind, sonst weglassen]
+
+Regeln für «Vorbereiten»: eine Zeile pro Punkt, mit «- » beginnen. Drucken: = Blatt und Anzahl; Zeigen: = nur projizieren; Digital: = Apps, Fragen, Medien; Material: = mitnehmen oder bereitlegen (auch schon verteilte Blätter). Nenne nur Blätter und Material, die in den Unterlagen vorkommen. Erfinde nichts. Nicht benötigte Zeilen weglassen; ohne Vorbereitung den ganzen Block weglassen.
 
 Keine Einleitung, kein Schlusswort.
 
@@ -5866,8 +6168,9 @@ Text:\n${raw.slice(0, 12000)}`;
             const rawFirstLine = plain(lines[0] || "");
             const title = rawFirstLine.replace(/^Lektion\s+\d+\s*[:.\-–]\s*/i, '').trim() || rawFirstLine;
 
-            const sections = { einstieg: [], hauptteil: [], schluss: [], homework: [] };
+            const sections = { prep: [], einstieg: [], hauptteil: [], schluss: [], homework: [] };
             const headers = [
+                [/^Vorbereiten\s*:\s*/i, 'prep'],
                 [/^Einstieg\s*:\s*/i, 'einstieg'],
                 [/^Hauptteil\s*:\s*/i, 'hauptteil'],
                 [/^Schluss\s*:\s*/i, 'schluss'],
@@ -5891,8 +6194,10 @@ Text:\n${raw.slice(0, 12000)}`;
             const einstieg = sections.einstieg.join('\n').trim();
             const hauptteil = sections.hauptteil.join('\n').trim();
             const schluss = sections.schluss.join('\n').trim();
+            const prep = sections.prep.map(x => x.replace(/^\s*(?:[-•*–]\s+|[☐☑]\s*|\[[ xX]?\]\s*)+/, '').trim()).filter(Boolean);
             return {
                 title,
+                prep,
                 einstieg,
                 hauptteil: (!einstieg && !hauptteil && !schluss) ? title : hauptteil,
                 schluss,
@@ -6433,6 +6738,8 @@ Text:\n${raw.slice(0, 12000)}`;
                                 <span class="text-[10px] text-slate-400">Direkt anpassbar</span>
                             </div>
                             <input type="text" value="${escapeHtml(it.parsed.title)}" oninput="universalPreviewItems[${i}].parsed.title = this.value; rememberImportEdit(${i})" placeholder="Stundentitel..." class="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 font-extrabold text-slate-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                            <label class="text-[10px] font-extrabold text-teal-800">🧰 Vorbereiten (eine Zeile = eine Checkbox)</label>
+                            <textarea rows="${Math.max(2, (it.parsed.prep || []).length)}" oninput="universalPreviewItems[${i}].parsed.prep = this.value.split('\n').map(s => s.trim()).filter(Boolean); rememberImportEdit(${i})" placeholder="Nichts vorzubereiten" class="w-full bg-teal-50/60 border border-teal-200 rounded p-1.5 text-[11px] text-slate-700">${escapeHtml((it.parsed.prep || []).join('\n'))}</textarea>
                             <textarea rows="3" oninput="updateParsedBodyFromPreview(${i}, this.value)" class="w-full bg-slate-50 border border-slate-200 rounded p-1.5 text-[11px] text-slate-700 leading-snug focus:bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500">${escapeHtml(combinedBodyText)}</textarea>
                             <div class="flex items-center gap-1.5">
                                 <span class="text-[10px] font-extrabold text-sky-800 shrink-0">HA:</span>
@@ -7018,6 +7325,8 @@ Text:\n${raw.slice(0, 12000)}`;
                 };
             }
 
+            mergeImportedPrep(lessonsStore[targetObj.targetKey], parsed.prep);
+
             if (parsed.homework && nextTargetKey) {
                 const sourceDateCH = formatDateCH(targetObj.targetKey.split('_')[0]);
                 const nextLesson = lessonsStore[nextTargetKey] || { homeworkDueToday: "", isExam: false, trackOverride: "", unit: unitTitle || "", title: "", einstieg: "", hauptteil: "", schluss: "", notes: "", homework: "", homeworkTargetKey: "", link: "", audioClips: [], todos: [] };
@@ -7322,7 +7631,7 @@ Text:\n${raw.slice(0, 12000)}`;
         }
         function renderModalTodosList() {
             const list = document.getElementById('lessonTodosList');
-            list.innerHTML = tempLessonTodos.map((t, idx) => `
+            list.innerHTML = tempLessonTodos.map((t, idx) => t.prep ? '' : `
                 <div data-todo-row class="bg-white border border-amber-200/80 rounded-lg px-2.5 py-1 flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2 flex-1 min-w-0">
                         <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleModalTodo(${idx})" class="rounded text-amber-600 w-4 h-4 cursor-pointer shrink-0" title="Als erledigt markieren">
@@ -7385,7 +7694,7 @@ Text:\n${raw.slice(0, 12000)}`;
         function updateOpenNotesBadge() {
             let count = 0;
             Object.values(lessonsStore).forEach(lesson => {
-                if (Array.isArray(lesson.todos)) count += lesson.todos.filter(t => !t.done).length;
+                if (Array.isArray(lesson.todos)) count += lesson.todos.filter(t => !t.done && !t.prep).length;
             });
             standaloneNotesStore.forEach(sn => { if (!sn.done && !sn.someday) count++; });
 
@@ -7515,7 +7824,7 @@ Text:\n${raw.slice(0, 12000)}`;
             return { k: due <= isoAddDays(today, 6 - dow) ? 'week' : 'later' };
         }
         function lessonTodoTone(l, iso) {
-            const open = ((l && l.todos) || []).filter(t => !t.done);
+            const open = ((l && l.todos) || []).filter(t => !t.done && !t.prep);
             if (!open.length) return null;
             const dues = open.map(t => isISODate(t.due) ? t.due : iso).sort();
             return dueTone(dues[0], false);
@@ -7715,7 +8024,7 @@ Text:\n${raw.slice(0, 12000)}`;
                 if (classFilter !== 'ALL' && slot.className !== classFilter) return;
                 if (Array.isArray(lesson.todos)) {
                     lesson.todos.forEach((todo, todoIdx) => {
-                        if (!showDone && todo.done) return;
+                        if (todo.prep || (!showDone && todo.done)) return;
                         todoEntries.push({ isStandalone: false, key, isoDate, slot, todo, todoIdx });
                     });
                 }
@@ -9176,6 +9485,7 @@ Memo: """${text}"""`;
             updateOpenNotesBadge();
             if (!document.getElementById('notesViewSection').classList.contains('hidden')) renderNotesOverview();
             if (!document.getElementById('holidaysViewSection').classList.contains('hidden')) renderSpecialDaysTable();
+            renderPrepTab();
             updateJournalUi();
             const msg = `${e.reason === 'Rückgängig' ? 'Wiederhergestellt' : 'Rückgängig gemacht'}: ${e.reason} · ${journalSummary(e) || e.summary}${merged ? ` (${merged.rev.length} zurückgenommen, ${merged.kept.length} später geänderte behalten)` : skip.size ? ` (${skip.size} ausgelassen)` : ''}`;
             if (undoEntry) showUndoToast(msg, () => journalUndo(undoEntry.id, 'all'));
@@ -9549,6 +9859,7 @@ Memo: """${text}"""`;
                 res.trackOverride = tr === (tSlot?.track || '').trim() ? '' : tr;
             } else {
                 res = { ...blankLesson(), ...content, homeworkDueToday: joinLines(content.homeworkDueToday, old?.homeworkDueToday) };
+                if (old && !oldBusy) res.todos = [...(res.todos || []), ...(old.todos || [])];
                 res.trackOverride = srcTrack === (tSlot?.track || '').trim() ? '' : srcTrack;
             }
             // «HA auf heute» oben: Verknüpfung zur Lektion, in der sie aufgegeben wurde
@@ -10366,7 +10677,7 @@ ${listing}`;
             const hauptteil = document.getElementById('editPhaseHauptteil').innerHTML;
             const schluss = document.getElementById('editPhaseSchluss').innerHTML;
             const homework = document.getElementById('editLessonHomework').value.trim();
-            const todos = tempLessonTodos.filter(t => (t.text || '').trim()).map(t => ({ text: t.text }));
+            const todos = tempLessonTodos.filter(t => (t.text || '').trim()).map(t => t.prep ? { text: t.text, prep: true } : { text: t.text });
             const empty = !htmlToPlainText(einstieg).trim() && !htmlToPlainText(hauptteil).trim() && !htmlToPlainText(schluss).trim() && !homework && !todos.length;
             if (empty) { showToast('Die Lektion ist noch leer – nichts zum Speichern.'); return; }
             const name = (prompt('Name der Vorlage:', title || 'Neue Vorlage') || '').trim();
@@ -10416,8 +10727,9 @@ ${listing}`;
             document.getElementById('editPhaseSchluss').innerHTML = t.schluss || '';
             document.getElementById('editLessonHomework').value = t.homework || '';
             document.getElementById('editLessonIsExam').checked = !!t.isExam;
-            (t.todos || []).forEach((x, i) => { if (!tempLessonTodos.some(y => y.text === x.text)) tempLessonTodos.push({ id: Date.now() + i, text: x.text, done: false }); });
+            (t.todos || []).forEach((x, i) => { if (!tempLessonTodos.some(y => y.text === x.text)) tempLessonTodos.push({ id: Date.now() + i, text: x.text, done: false, ...(x.prep ? { prep: true } : {}) }); });
             renderModalTodosList();
+            renderPrepList(true);
             requestAnimationFrame(() => document.querySelectorAll('#lessonModal [data-autogrow]').forEach(autoGrow));
             updateParallelPreview();
             document.getElementById('tplPicker')?.remove();
@@ -10440,7 +10752,7 @@ ${listing}`;
             const tally = due => { if (due < today) overdue++; else if (due === today) dueToday++; };
             standaloneNotesStore.forEach(sn => { if (!sn.done && !sn.someday) tally(effectiveDue({ isStandalone: true, sn })); });
             Object.entries(lessonsStore).forEach(([key, lesson]) => {
-                (lesson && Array.isArray(lesson.todos) ? lesson.todos : []).forEach(todo => { if (!todo.done) tally(effectiveDue({ isStandalone: false, todo, isoDate: key.split('_')[0] })); });
+                (lesson && Array.isArray(lesson.todos) ? lesson.todos : []).forEach(todo => { if (!todo.done && !todo.prep) tally(effectiveDue({ isStandalone: false, todo, isoDate: key.split('_')[0] })); });
             });
             return { overdue, dueToday };
         }
@@ -10673,7 +10985,7 @@ ${listing}`;
     </script>
 <script>
 /* Feedback: öffnet das anonyme Tally-Formular (App, Version und Gerät werden mitgegeben, keine Personendaten) */
-function openAppFeedback(){var q=new URLSearchParams({app:'sekplaner',version:'21.20',geraet:(navigator.userAgent||'').slice(0,120)});window.open('https://tally.so/r/GeR9re?'+q.toString(),'_blank','noopener');}
+function openAppFeedback(){var q=new URLSearchParams({app:'sekplaner',version:'21.21',geraet:(navigator.userAgent||'').slice(0,120)});window.open('https://tally.so/r/GeR9re?'+q.toString(),'_blank','noopener');}
 
 /* ===== Zurück-Geste (Handy): ein Schritt zurück statt App schliessen ===== */
 (function(){

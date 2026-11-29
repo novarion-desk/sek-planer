@@ -1,5 +1,12 @@
 # Änderungen
 
+## Version 21.21 – 29.11.2026
+- Neu: **Vorbereiten.** Jede Lektion hat über dem Einstieg eine ein- und ausklappbare Liste mit Checkboxen (z. B. «Drucken: Blatt 1 (1× pro SuS)»). Auf der Lektionskarte zeigt ein Zähler den Stand; ein Tipp darauf öffnet die Liste zum Abhaken.
+- Neuer Reiter **«Vorbereiten»** (zwischen Notizen und Jahreskalender): alle Lektionen einer Woche, Abgehaktes bleibt sichtbar, «Nur Drucken», «Leere ausblenden», «Verpasst», Plus pro Lektion. Ein neuer Punkt kann gleich für eine Parallellektion miterfasst werden.
+- Vorbereiten-Punkte sind getrennt von den Pendenzen und erscheinen nicht unter «Notizen & Memos».
+- Import: Der Block **«Vorbereiten:»** in Lektionenabläufen wird erkannt. Vorhandene Punkte werden dabei nie gelöscht.
+- Behoben: Beim Verschieben oder Kopieren auf eine noch ungeplante Lektion bleiben deren vorhandene Pendenzen erhalten.
+
 ## Version 21.20 – 25.11.2026
 - Pendenzen: **Heute**, **Morgen** und **Irgendwann** legen die Pendenz jetzt sofort an (wie «Irgendwann»), ohne zusätzliches «Hinzufügen». «Hinzufügen» gilt für ein selbst gewähltes Datum.
 - Neu: Knopf **«+ Text»** im Formular. Er öffnet ein Textfeld mit Formatierleiste, sodass Titel und Text in einem Schritt erfasst werden.

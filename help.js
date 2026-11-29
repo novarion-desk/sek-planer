@@ -33,6 +33,15 @@
     { a: 'Wochenplan', t: '+ Notiz (an der Lektion)', s: '[onclick*="openQuickNoteModal"]', x: 'Hält schnell eine Notiz oder Pendenz zu dieser Lektion fest. Sie erscheint danach auch unter «Notizen & Memos».' },
     { a: 'Wochenplan', t: 'Lektion', s: '[data-help="lessonCard"]', x: 'Tippe auf die Karte, um die Lektion zu planen: Einstieg, Hauptteil, Schluss, Hausaufgaben, Dateien und Notizen.' },
 
+    // ---------- Vorbereiten ----------
+    { a: 'Vorbereiten', t: 'Reiter «Vorbereiten»', s: '#mainTabPrep, #mobTabPrep', x: 'Zeigt pro Woche alle Lektionen mit dem, was du dafür vorbereiten musst, zum Abhaken. Abgehaktes bleibt sichtbar. Getrennt von den Pendenzen.' },
+    { a: 'Vorbereiten', t: 'Vorbereiten (in der Lektion)', s: '#prepBox > summary', x: 'Klappt die Vorbereiten-Liste der Lektion auf und zu. Enter beginnt den nächsten Punkt. Beginne mit «Drucken:», «Zeigen:», «Digital:» oder «Material:».' },
+    { a: 'Vorbereiten', t: 'Zähler an der Lektion', s: '[data-prep-badge]', x: 'Zeigt erledigte und alle Vorbereiten-Punkte. Ein Tipp öffnet die Liste zum Abhaken, ohne die Lektion zu öffnen.' },
+    { a: 'Vorbereiten', t: 'Neuer Punkt', s: '#prepAddBox > summary', x: 'Erfasst einen Punkt für eine Lektion. Bei Parallelklassen wählst du eine zweite Lektion dazu (gleiches Fach, andere Klasse). Abgehakt wird pro Lektion einzeln.' },
+    { a: 'Vorbereiten', t: 'Plus an der Lektion', s: '[aria-label^="Punkt zu"]', x: 'Fügt dieser Lektion einen Punkt hinzu. Enter speichert und lässt das Feld offen, Esc schliesst es.' },
+    { a: 'Vorbereiten', t: 'Punkt löschen', s: '[aria-label="Punkt löschen"]', x: 'Löscht den Punkt. Direkt danach kannst du das rückgängig machen.' },
+    { a: 'Vorbereiten', t: 'Alles / Nur Drucken / Leere ausblenden', s: '#prepTabList button[aria-pressed]', x: '«Nur Drucken» zeigt nur Punkte, die mit «Drucken:» beginnen. «Leere ausblenden» versteckt Lektionen ohne Punkte.' },
+
     // ---------- Notizen & Memos ----------
     { a: 'Notizen & Memos', t: 'Klassenfilter', s: '#notesClassFilter', x: 'Zeigt nur die Pendenzen einer Klasse. Freie Pendenzen ohne Klasse erscheinen nur bei «Alle Klassen».' },
     { a: 'Notizen & Memos', t: 'Erledigte anzeigen', s: '#showDoneNotesCheck, label[for="showDoneNotesCheck"]', x: 'Blendet bereits abgehakte Pendenzen ein.' },
