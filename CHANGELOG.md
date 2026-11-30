@@ -1,5 +1,10 @@
 # Änderungen
 
+## Version 21.22 – 30.11.2026
+- Import: **Festes Datum pro Lektion und Klasse.** Zeilen wie «Datum 2Aa: Mo 4.1.2027» oder «Datum: 4.1.2027» (alle Klassen) unter dem Lektionstitel werden erkannt, optional mit Uhrzeit. Passt an diesem Tag keine Lektion, erscheint eine Warnung statt einer stillen Verschiebung. Ohne Datumszeilen verteilt der Import wie bisher.
+- Import-Vorschau: Nach dem Ändern eines Termins kannst du bei festen Daten wählen: nur diese Lektion ändern oder alle folgenden dieser Klasse nachrutschen lassen. Fest vergebene Termine werden dabei nicht doppelt belegt.
+- Format-Anleitung, KI-Prompts und Hilfe angepasst.
+
 ## Version 21.21 – 29.11.2026
 - Neu: **Vorbereiten.** Jede Lektion hat über dem Einstieg eine ein- und ausklappbare Liste mit Checkboxen (z. B. «Drucken: Blatt 1 (1× pro SuS)»). Auf der Lektionskarte zeigt ein Zähler den Stand; ein Tipp darauf öffnet die Liste zum Abhaken.
 - Neuer Reiter **«Vorbereiten»** (zwischen Notizen und Jahreskalender): alle Lektionen einer Woche, Abgehaktes bleibt sichtbar, «Nur Drucken», «Leere ausblenden», «Verpasst», Plus pro Lektion. Ein neuer Punkt kann gleich für eine Parallellektion miterfasst werden.

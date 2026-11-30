@@ -118,7 +118,7 @@
     { a: 'Suche', t: 'Klassenfilter', s: '#searchClassFilter', x: 'Sucht nur in Lektionen einer Klasse.' },
 
     // ---------- Datei / Sequenz (Import) ----------
-    { a: 'Import', t: '1. Lektionenablauf / Sequenz', s: '#impTypeBtn_sequence', x: 'Liest einen Ablauf aus Word oder PDF und verteilt ihn auf die Lektionen im Kalender.' },
+    { a: 'Import', t: '1. Lektionenablauf / Sequenz', s: '#impTypeBtn_sequence', x: 'Liest einen Ablauf aus Word oder PDF und verteilt ihn auf die Lektionen im Kalender. Optional: Eine Zeile «Datum 2Aa: 4.1.2027» (oder «Datum: …» für alle Klassen) unter dem Lektionstitel legt den Termin fest. Passt keine Lektion, erscheint eine Warnung. Änderst du in der Vorschau einen Termin, kannst du wählen, ob die folgenden Lektionen nachrutschen.' },
     { a: 'Import', t: '2. Stundenplan', s: '#impTypeBtn_schedule', x: 'Liest einen Stundenplan aus Excel oder einem PDF ein.' },
     { a: 'Import', t: '3. Ferien & Spezialtage', s: '#impTypeBtn_holidays', x: 'Liest Ferien und Spezialtage aus einem Jahresprogramm ein.' },
     { a: 'Import', t: '4. Chalk-Planboard', s: '#impTypeBtn_chalk', x: 'Liest einen Wochenexport aus Chalk-Planboard (PDF) ein.' },

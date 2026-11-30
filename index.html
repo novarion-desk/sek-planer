@@ -1163,6 +1163,8 @@
                                 <div>• <strong>Word (.docx) ohne Tabellen</strong> verwenden (Einleitungstext vor «Lektion 1:» wird automatisch ignoriert).</div>
                                 <div>• Jede 45-Min-Stunde so aufbauen:</div>
                                 <pre class="bg-white border border-indigo-200 rounded p-1.5 text-[10px] font-mono text-slate-800 overflow-x-auto">Lektion 1: Stundentitel
+Datum 2Aa: 4.1.2027
+Datum 2Ac: 4.1.2027
 Vorbereiten:
 - Drucken: Blatt 1 (1× pro SuS)
 - Zeigen: Blatt 4 (Beamer)
@@ -1172,6 +1174,7 @@ Einstieg: ...
 Hauptteil: ...
 Schluss: ...
 HA: ...</pre>
+                                <div>• <strong>Datum</strong> ist freiwillig. «Datum 2Aa:» gilt für diese Klasse, «Datum:» für alle. Eine Uhrzeit ist möglich («4.1.2027, 09:10»), sonst gilt die erste Lektion des Tages. Passt keine Lektion, erscheint in der Vorschau eine Warnung.</div>
                                 <div>• <strong>Vorbereiten</strong> ist freiwillig und steht zwischen Titel und Einstieg. Jede Zeile mit «-» wird eine Checkbox.</div>
                                 <div>• <strong>Drucken:</strong> Blatt und Anzahl · <strong>Zeigen:</strong> nur projizieren · <strong>Digital:</strong> Apps, Fragen, Medien · <strong>Material:</strong> mitnehmen oder bereitlegen (auch schon verteilte Blätter)</div>
                                 <div>• Nicht benötigte Zeilen weglassen.</div>
@@ -5752,7 +5755,9 @@ Hauptteil: [Erarbeitung, Aufgaben, Sozialform, Material]
 Schluss: [Sicherung / Ausblick, ca. 5 Min]
 HA: [Hausaufgabe auf nächste Stunde]
 
-Regeln für «Vorbereiten»: eine Zeile pro Punkt, mit «- » beginnen. Drucken: = Blatt und Anzahl; Zeigen: = nur projizieren; Digital: = Apps, Fragen, Medien; Material: = mitnehmen oder bereitlegen (auch schon verteilte Blätter). Nenne nur Blätter und Material, die in den Unterlagen vorkommen. Erfinde nichts. Nicht benötigte Zeilen weglassen; ohne Vorbereitung den ganzen Block weglassen.`;
+Regeln für «Vorbereiten»: eine Zeile pro Punkt, mit «- » beginnen. Drucken: = Blatt und Anzahl; Zeigen: = nur projizieren; Digital: = Apps, Fragen, Medien; Material: = mitnehmen oder bereitlegen (auch schon verteilte Blätter). Nenne nur Blätter und Material, die in den Unterlagen vorkommen. Erfinde nichts. Nicht benötigte Zeilen weglassen; ohne Vorbereitung den ganzen Block weglassen.
+
+Regel für Daten: Nur wenn in den Unterlagen für eine Lektion ein Datum steht, direkt unter den Titel eine eigene Zeile setzen: «Datum: 4.1.2027» (für alle Klassen) oder je Klasse «Datum 2Aa: 4.1.2027». Erfinde keine Daten und keine Klassennamen.`;
             navigator.clipboard?.writeText(promptText);
             showToast("Format-Prompt für NotebookLM / Gemini kopiert!");
         }
@@ -6047,6 +6052,8 @@ HA: [Falls Hausaufgaben erwähnt sind, sonst weglassen]
 
 Regeln für «Vorbereiten»: eine Zeile pro Punkt, mit «- » beginnen. Drucken: = Blatt und Anzahl; Zeigen: = nur projizieren; Digital: = Apps, Fragen, Medien; Material: = mitnehmen oder bereitlegen (auch schon verteilte Blätter). Nenne nur Blätter und Material, die in den Unterlagen vorkommen. Erfinde nichts. Nicht benötigte Zeilen weglassen; ohne Vorbereitung den ganzen Block weglassen.
 
+Regel für Daten: Nur wenn in den Unterlagen für eine Lektion ein Datum steht, direkt unter den Titel eine eigene Zeile setzen: «Datum: 4.1.2027» (für alle Klassen) oder je Klasse «Datum 2Aa: 4.1.2027». Erfinde keine Daten und keine Klassennamen.
+
 Keine Einleitung, kein Schlusswort.
 
 Text:\n${raw.slice(0, 14000)}`;
@@ -6161,6 +6168,68 @@ Text:\n${raw.slice(0, 12000)}`;
             return rawText.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean);
         }
 
+        // ---------- Import: festes Datum pro Lektion und Klasse ----------
+        function importClassId(name) { return String(name || '').toLowerCase().replace(/\s+/g, '').replace(/^s(?=\d)/, ''); }
+
+        // «Datum: 4.1.2027», «Datum 2Aa: Mo 4.1.2027», «Datum 2Ac: 5.1.2027, 09:10»
+        // Nur wenn die ganze Zeile so aussieht, sonst bleibt sie normaler Text.
+        function parseImportDateLine(line) {
+            const m = String(line).replace(/^[-•]\s*/, '').match(/^Datum(?:\s+([^:]{1,20}?))?\s*:\s*(?:(?:Mo|Di|Mi|Do|Fr)[a-zäöü]*\.?,?\s+)?(\d{1,2})\.\s?(\d{1,2})\.(?:\s?(\d{4}|\d{2}))?(?:\s*,?\s*(?:um\s+)?(\d{1,2})[:.](\d{2})(?:\s*Uhr)?)?$/i);
+            if (!m) return null;
+            const day = Number(m[2]), month = Number(m[3]);
+            let year = m[4] ? Number(m[4].length === 2 ? '20' + m[4] : m[4]) : null;
+            if (!year) {
+                const first = Number(String(currentSchoolYear).slice(0, 4));
+                year = month >= 8 ? first : first + 1;
+            }
+            const iso = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            const check = new Date(`${iso}T12:00:00`);
+            if (isNaN(check) || check.getDate() !== day) return null;
+            return { cls: importClassId(m[1]), iso, time: m[5] ? `${m[5].padStart(2, '0')}:${m[6]}` : '' };
+        }
+
+        // Datum für diese Klasse: zuerst die Zeile mit Klassenname, sonst «Datum:» ohne Klasse
+        function importDateFor(parsed, courseVal) {
+            const list = (parsed && parsed.dates) || [];
+            const cls = importClassId(String(courseVal || '').split('|')[1]);
+            return list.find(d => d.cls && d.cls === cls) || list.find(d => !d.cls) || null;
+        }
+
+        function describeMissingDate(courseVal, wanted) {
+            const [subject, className, track] = courseVal.split('|');
+            const d = new Date(`${wanted.iso}T12:00:00`);
+            const label = `${['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()]} ${formatDateCH(wanted.iso)}${wanted.time ? ' ' + wanted.time : ''}`;
+            const slots = weeklyTemplate.filter(s => s.subject === subject && s.className === className && (!track || (s.track || '').trim() === track)
+                && s.day === d.getDay() - 1 && (!wanted.time || s.start === wanted.time));
+            const off = slots.map(s => slotOffEvent(wanted.iso, s)).find(Boolean);
+            if (off) return `${label}: Lektion fällt aus («${off.name}»).`;
+            if (!slots.length) return `${label}: ${subject} ${className} steht dann nicht im Stundenplan.`;
+            return `${label}: keine freie Lektion an diesem Datum (schon vergeben oder ausserhalb des Schuljahrs).`;
+        }
+
+        // Ohne Datumszeilen genau wie bisher. Mit Datumszeilen: Datum hat Vorrang,
+        // Lektionen ohne Datum folgen im gewählten Rhythmus auf die vorherige.
+        function assignImportSlots(parsedList, courseVal, rhythmSlots, allItems) {
+            const wantedList = parsedList.map(p => importDateFor(p, courseVal));
+            if (!wantedList.some(Boolean)) return parsedList.map((p, i) => ({ slot: rhythmSlots[i] || null }));
+            const pure = allItems.filter(s => !s.isHolidayMarker);
+            const startOf = s => (weeklyTemplate.find(w => w.id === s.slotId) || {}).start || '';
+            const used = new Set();
+            const result = wantedList.map(w => {
+                if (!w) return null;
+                const slot = pure.find(s => s.iso === w.iso && (!w.time || startOf(s) === w.time) && !used.has(s.key)) || null;
+                if (slot) used.add(slot.key);
+                return { slot, dated: true, warning: slot ? '' : describeMissingDate(courseVal, w) };
+            });
+            let last = -1;
+            return result.map(r => {
+                if (r) { if (r.slot) last = pure.indexOf(r.slot); return r; }
+                const slot = rhythmSlots.find(s => pure.indexOf(s) > last && !used.has(s.key)) || null;
+                if (slot) { used.add(slot.key); last = pure.indexOf(slot); }
+                return { slot };
+            });
+        }
+
         function parseLessonBlockStructure(blockText) {
             const lines = blockText.split('\n').map(l => l.trim()).filter(Boolean);
             // Markdown-Zeichen nur für die Erkennung der Überschriften entfernen
@@ -6169,6 +6238,7 @@ Text:\n${raw.slice(0, 12000)}`;
             const title = rawFirstLine.replace(/^Lektion\s+\d+\s*[:.\-–]\s*/i, '').trim() || rawFirstLine;
 
             const sections = { prep: [], einstieg: [], hauptteil: [], schluss: [], homework: [] };
+            const dates = [];
             const headers = [
                 [/^Vorbereiten\s*:\s*/i, 'prep'],
                 [/^Einstieg\s*:\s*/i, 'einstieg'],
@@ -6180,6 +6250,8 @@ Text:\n${raw.slice(0, 12000)}`;
 
             for (let i = 1; i < lines.length; i++) {
                 const p = plain(lines[i]);
+                const dated = parseImportDateLine(p);   // zählt zu keinem Abschnitt
+                if (dated) { dates.push(dated); continue; }
                 const hit = headers.find(([re]) => re.test(p));
                 if (hit) {
                     current = hit[1];
@@ -6197,6 +6269,7 @@ Text:\n${raw.slice(0, 12000)}`;
             const prep = sections.prep.map(x => x.replace(/^\s*(?:[-•*–]\s+|[☐☑]\s*|\[[ xX]?\]\s*)+/, '').trim()).filter(Boolean);
             return {
                 title,
+                dates,
                 prep,
                 einstieg,
                 hauptteil: (!einstieg && !hauptteil && !schluss) ? title : hauptteil,
@@ -6437,41 +6510,45 @@ Text:\n${raw.slice(0, 12000)}`;
                 const startDateStr = document.getElementById('seqStartDate').value;
                 if (!courseVal1 || !startDateStr) return;
 
-                universalAllSlots1 = collectAllSlotsWithHolidayMarkers(courseVal1, startDateStr, blocksToImport.length * 5);
-                universalAllSlots2 = courseVal2 ? collectAllSlotsWithHolidayMarkers(courseVal2, startDateStr, blocksToImport.length * 5) : [];
+                const parsedList = blocksToImport.map((block, idx) => ({ ...parseLessonBlockStructure(block), ...(importEdits[currentOffset + idx + 1] || {}) }));
+                // Liegt ein Lektionsdatum vor dem Startdatum, beginnt die Slot-Liste früher
+                const poolStart = parsedList.reduce((min, p) => (p.dates || []).reduce((m, d) => (d.iso >= schoolYearRange(currentSchoolYear).start && d.iso < m) ? d.iso : m, min), startDateStr);
+                // Genug Slots bis zum spätesten Datum
+                const lastDate = parsedList.reduce((max, p) => (p.dates || []).reduce((m, d) => d.iso > m ? d.iso : m, max), '');
+                const minSlots = lastDate ? 2000 : blocksToImport.length * 5;
 
-                const recSlots1 = buildRecommendedSlotsByRhythm(universalAllSlots1, rhythm1);
-                const recSlots2 = buildRecommendedSlotsByRhythm(universalAllSlots2, rhythm2);
+                universalAllSlots1 = collectAllSlotsWithHolidayMarkers(courseVal1, poolStart, minSlots);
+                universalAllSlots2 = courseVal2 ? collectAllSlotsWithHolidayMarkers(courseVal2, poolStart, minSlots) : [];
 
-                universalPreviewItems = blocksToImport.map((block, idx) => {
+                // Ohne Datum zählt weiterhin das Startdatum
+                const fromStart = list => list.filter(s => s.iso >= startDateStr);
+                const recSlots1 = buildRecommendedSlotsByRhythm(fromStart(universalAllSlots1), rhythm1);
+                const recSlots2 = buildRecommendedSlotsByRhythm(fromStart(universalAllSlots2), rhythm2);
+                const plan1 = assignImportSlots(parsedList, courseVal1, recSlots1, universalAllSlots1);
+                const plan2 = courseVal2 ? assignImportSlots(parsedList, courseVal2, recSlots2, universalAllSlots2) : [];
+
+                const toTarget = (plan) => {
                     // Kein Rückfall auf den letzten Slot mehr (sonst überschreiben sich überzählige Lektionen)
-                    const slot1 = recSlots1[idx] || null;
-                    const slot2 = courseVal2 ? (recSlots2[idx] || null) : null;
-
-                    const fileIndex = currentOffset + idx + 1;
-                    const parsed = { ...parseLessonBlockStructure(block), ...(importEdits[fileIndex] || {}) };
-
+                    const slot = plan.slot || null;
                     return {
-                        selected: true,
-                        fileIndex,
-                        block,
-                        parsed,
-                        c1: {
-                            active: Boolean(slot1),
-                            targetKey: slot1 ? slot1.key : "",
-                            existing: slot1 ? slot1.existing : null,
-                            hasExisting: slot1 ? slot1.occupied : false,
-                            mode: (slot1 && slot1.occupied) ? 'append' : 'replace'
-                        },
-                        c2: courseVal2 ? {
-                            active: Boolean(slot2),
-                            targetKey: slot2 ? slot2.key : "",
-                            existing: slot2 ? slot2.existing : null,
-                            hasExisting: slot2 ? slot2.occupied : false,
-                            mode: (slot2 && slot2.occupied) ? 'append' : 'replace'
-                        } : null
+                        active: Boolean(slot),
+                        targetKey: slot ? slot.key : "",
+                        existing: slot ? slot.existing : null,
+                        hasExisting: slot ? slot.occupied : false,
+                        mode: (slot && slot.occupied) ? 'append' : 'replace',
+                        dated: Boolean(plan.dated),
+                        warning: plan.warning || ''
                     };
-                });
+                };
+
+                universalPreviewItems = blocksToImport.map((block, idx) => ({
+                    selected: true,
+                    fileIndex: currentOffset + idx + 1,
+                    block,
+                    parsed: parsedList[idx],
+                    c1: toTarget(plan1[idx]),
+                    c2: courseVal2 ? toTarget(plan2[idx]) : null
+                }));
 
                 renderSequencePreviewTable();
 
@@ -6526,12 +6603,27 @@ Text:\n${raw.slice(0, 12000)}`;
             const anchorAllIdx = pureSlotsPool.findIndex(s => s.key === anchorSlotObj.key);
             if (anchorAllIdx === -1) return;
 
+            // Termine von Lektionen mit festem Datum sind vergeben
+            const taken = new Set();
+            universalPreviewItems.forEach((_, r) => {
+                const t = getTargetObj(r);
+                if (r !== startRowIndex && t && t.dated && t.active && t.targetKey) taken.add(t.targetKey);
+            });
+            // Eine feste Lektion weiter unten: die folgenden ohne Datum kommen danach
+            const fixedSlot = t => (t.active && t.targetKey) ? pureSlotsPool.find(s => s.key === t.targetKey) : null;
+
             if (rhythmPref === 'ALL') {
                 let cursor = anchorAllIdx + 1;
                 for (let r = startRowIndex + 1; r < universalPreviewItems.length; r++) {
                     const tObj = getTargetObj(r);
                     if (!tObj) continue;
+                    if (tObj.dated) {
+                        const f = fixedSlot(tObj);
+                        if (f) cursor = Math.max(cursor, pureSlotsPool.indexOf(f) + 1);
+                        continue;
+                    }
                     if (tObj.mode === 'skip') cursor++;
+                    while (pureSlotsPool[cursor] && taken.has(pureSlotsPool[cursor].key)) cursor++;
                     const nextSlot = pureSlotsPool[cursor] || null;
                     if (nextSlot) {
                         tObj.targetKey = nextSlot.key;
@@ -6561,10 +6653,16 @@ Text:\n${raw.slice(0, 12000)}`;
                 for (let r = startRowIndex + 1; r < universalPreviewItems.length; r++) {
                     const tObj = getTargetObj(r);
                     if (!tObj) continue;
+                    if (tObj.dated) {
+                        const f = fixedSlot(tObj);
+                        if (f) while (futureWeeks[weekCursor] && futureWeeks[weekCursor] <= f.weekISO) weekCursor++;
+                        continue;
+                    }
                     if (tObj.mode === 'skip') weekCursor++;
+                    while (futureWeeks[weekCursor] && !pureSlotsPool.some(sl => sl.weekISO === futureWeeks[weekCursor] && !taken.has(sl.key))) weekCursor++;
 
                     const targetWeekISO = futureWeeks[weekCursor] || null;
-                    const slotsInThatWeek = targetWeekISO ? pureSlotsPool.filter(sl => sl.weekISO === targetWeekISO) : [];
+                    const slotsInThatWeek = targetWeekISO ? pureSlotsPool.filter(sl => sl.weekISO === targetWeekISO && !taken.has(sl.key)) : [];
 
                     const chosenSlot =
                         slotsInThatWeek.find(sl => sl.slotId === preferredSlotId) ||
@@ -6595,17 +6693,45 @@ Text:\n${raw.slice(0, 12000)}`;
 
             targetObj.targetKey = newTargetKey;
             targetObj.active = true;
+            targetObj.warning = '';
             targetObj.existing = slotObj.existing;
             targetObj.hasExisting = slotObj.occupied;
             if (targetObj.mode !== 'skip') {
                 targetObj.mode = slotObj.occupied ? 'append' : 'replace';
             }
 
+            const followers = followingTargets(rowIndex, classNum);
+            const before = followers.map(t => t.targetKey).join();
             cascadeFollowingSlotsForClass(rowIndex, classNum, slotObj);
+            // Hat eine der folgenden Lektionen ein festes Datum, fragt die Vorschau nach
+            universalPreviewItems.forEach(it => { const t = classNum === 1 ? it.c1 : it.c2; if (t) t.askShift = false; });
+            targetObj.askShift = followers.some(t => t.dated);
             renderSequencePreviewTable();
-            if (rowIndex < universalPreviewItems.length - 1) {
-                showToast("Nachfolgende Lektionen automatisch im Rhythmus angepasst!");
+            if (followers.map(t => t.targetKey).join() !== before) {
+                showToast("Folgende Lektionen ohne festes Datum im Rhythmus angepasst.");
             }
+        }
+
+        function followingTargets(rowIndex, classNum) {
+            return universalPreviewItems.slice(rowIndex + 1).map(it => classNum === 1 ? it.c1 : it.c2).filter(Boolean);
+        }
+
+        // Antwort auf die Frage nach dem Ändern eines Termins
+        function resolveShiftChoice(rowIndex, classNum, shiftAll) {
+            const row = universalPreviewItems[rowIndex];
+            const target = classNum === 1 ? row.c1 : row.c2;
+            target.askShift = false;
+            if (shiftAll) {
+                followingTargets(rowIndex, classNum).forEach(t => {
+                    if (t.warning || !t.targetKey) t.active = true;
+                    t.dated = false;
+                    t.warning = '';
+                });
+                const pool = classNum === 1 ? universalAllSlots1 : universalAllSlots2;
+                cascadeFollowingSlotsForClass(rowIndex, classNum, pool.find(s => !s.isHolidayMarker && s.key === target.targetKey));
+                showToast("Folgende Lektionen dieser Klasse nachgerutscht – bitte Daten prüfen.");
+            }
+            renderSequencePreviewTable();
         }
 
         function onSequenceClassModeChange(rowIndex, classNum, newMode) {
@@ -6617,7 +6743,7 @@ Text:\n${raw.slice(0, 12000)}`;
 
             currentTarget.mode = newMode;
 
-            if (newMode === 'skip') {
+            if (newMode === 'skip' && !currentTarget.dated) {
                 const currentSlotObj = pureSlotsPool.find(s => s.key === currentTarget.targetKey);
                 if (currentSlotObj) {
                     let nextAnchor = null;
@@ -6670,6 +6796,13 @@ Text:\n${raw.slice(0, 12000)}`;
                             </select>
                         </div>
 
+                        ${targetObj.dated && !targetObj.warning ? `<div class="text-[10px] text-indigo-700 font-extrabold px-1">📌 Datum aus dem Text</div>` : ''}
+                        ${targetObj.askShift ? `<div data-shift-choice class="bg-indigo-50 border border-indigo-200 rounded-lg p-2 flex flex-col gap-1.5">
+                            <span class="text-[10.5px] font-extrabold text-indigo-950">Termin geändert. Was ist mit den folgenden Lektionen dieser Klasse?</span>
+                            <button type="button" onclick="resolveShiftChoice(${rowIndex}, ${classNum}, false)" class="px-2 py-1 bg-white border border-slate-300 rounded-lg font-bold text-[11px] text-slate-700">${followingTargets(rowIndex, classNum).every(t => t.dated) ? 'Nur diese Lektion ändern' : 'Feste Daten behalten'}</button>
+                            <button type="button" onclick="resolveShiftChoice(${rowIndex}, ${classNum}, true)" class="px-2 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold text-[11px]">Auch alle folgenden nachrutschen (im gewählten Rhythmus)</button>
+                        </div>` : ''}
+                        ${targetObj.warning ? `<div class="bg-rose-50 border border-rose-300 rounded p-1.5 text-[10.5px] text-rose-800 font-bold leading-snug">⚠️ ${escapeHtml(targetObj.warning)}</div>` : ''}
                         <select onchange="onSequenceClassTargetChange(${rowIndex}, ${classNum}, this.value)" class="w-full bg-white border ${targetObj.hasExisting ? 'border-amber-400' : 'border-slate-300'} rounded-md px-2 py-1 font-bold text-[11px] text-slate-900">
                             ${!targetObj.targetKey ? `<option value="" selected>— Kein freier Slot bis Schuljahresende —</option>` : ''}
                             ${allPool.map(sl => {
@@ -6684,7 +6817,7 @@ Text:\n${raw.slice(0, 12000)}`;
                             ? `<div class="bg-amber-100/95 border border-amber-300 rounded p-1.5 text-[10.5px] text-amber-950 whitespace-pre-line leading-snug"><span class="font-extrabold uppercase text-[9.5px] text-amber-800 block mb-0.5">⚠️ Bereits in dieser Lektion:</span>${escapeHtml(existingSummary)}</div>`
                             : (targetObj.targetKey
                                 ? `<div class="text-[10px] text-emerald-700 font-semibold px-1">✓ Slot ist noch frei</div>`
-                                : `<div class="text-[10px] text-rose-700 font-bold px-1">⚠️ Wird nicht importiert – bitte Startdatum/Rhythmus anpassen</div>`)
+                                : `<div class="text-[10px] text-rose-700 font-bold px-1">⚠️ Wird nicht importiert – bitte ${targetObj.dated ? 'oben von Hand einen Termin wählen' : 'Startdatum/Rhythmus anpassen'}</div>`)
                         }
                     </div>
                 </td>
@@ -10985,7 +11118,7 @@ ${listing}`;
     </script>
 <script>
 /* Feedback: öffnet das anonyme Tally-Formular (App, Version und Gerät werden mitgegeben, keine Personendaten) */
-function openAppFeedback(){var q=new URLSearchParams({app:'sekplaner',version:'21.21',geraet:(navigator.userAgent||'').slice(0,120)});window.open('https://tally.so/r/GeR9re?'+q.toString(),'_blank','noopener');}
+function openAppFeedback(){var q=new URLSearchParams({app:'sekplaner',version:'21.22',geraet:(navigator.userAgent||'').slice(0,120)});window.open('https://tally.so/r/GeR9re?'+q.toString(),'_blank','noopener');}
 
 /* ===== Zurück-Geste (Handy): ein Schritt zurück statt App schliessen ===== */
 (function(){
