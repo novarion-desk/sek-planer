@@ -1548,6 +1548,9 @@ HA: ...</pre>
             if (closers[id]) closers[id]();
         }
 
+        // Die App stellt die Scrollposition selbst wieder her (sonst springt die Seite nach dem Schliessen eines Fensters nach oben)
+        if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
         // iOS-sicherer Scroll-Lock: body fixieren statt nur overflow:hidden
         function updateBodyScrollLock() {
             const anyOpen = MODAL_IDS.some(id => {
@@ -11118,7 +11121,7 @@ ${listing}`;
     </script>
 <script>
 /* Feedback: öffnet das anonyme Tally-Formular (App, Version und Gerät werden mitgegeben, keine Personendaten) */
-function openAppFeedback(){var q=new URLSearchParams({app:'sekplaner',version:'21.22',geraet:(navigator.userAgent||'').slice(0,120)});window.open('https://tally.so/r/GeR9re?'+q.toString(),'_blank','noopener');}
+function openAppFeedback(){var q=new URLSearchParams({app:'sekplaner',version:'21.23',geraet:(navigator.userAgent||'').slice(0,120)});window.open('https://tally.so/r/GeR9re?'+q.toString(),'_blank','noopener');}
 
 /* ===== Zurück-Geste (Handy): ein Schritt zurück statt App schliessen ===== */
 (function(){

@@ -1,5 +1,8 @@
 # Änderungen
 
+## Version 21.23 – 30.11.2026
+- Fehler behoben: Nach dem Schliessen oder Speichern einer Lektion sprang die Seite nach oben (gemessen in der Fachansicht). Die Scrollposition bleibt jetzt erhalten. «Zu heute» und «Heute» springen weiterhin zur aktuellen Woche.
+
 ## Version 21.22 – 30.11.2026
 - Import: **Festes Datum pro Lektion und Klasse.** Zeilen wie «Datum 2Aa: Mo 4.1.2027» oder «Datum: 4.1.2027» (alle Klassen) unter dem Lektionstitel werden erkannt, optional mit Uhrzeit. Passt an diesem Tag keine Lektion, erscheint eine Warnung statt einer stillen Verschiebung. Ohne Datumszeilen verteilt der Import wie bisher.
 - Import-Vorschau: Nach dem Ändern eines Termins kannst du bei festen Daten wählen: nur diese Lektion ändern oder alle folgenden dieser Klasse nachrutschen lassen. Fest vergebene Termine werden dabei nicht doppelt belegt.
