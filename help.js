@@ -29,6 +29,7 @@
     { a: 'Wochenplan', t: 'Woche zurück / vor', s: '[onclick*="changeWeek"], [onclick*="mobileNav"]', x: 'Blättert eine Woche (in der Tagesansicht einen Tag) zurück oder vor.' },
     { a: 'Wochenplan', t: 'Ansicht Woche', s: '#viewBtnWeek, #mobViewWeek', x: 'Zeigt alle fünf Tage der Woche nebeneinander.' },
     { a: 'Wochenplan', t: 'Ansicht Tag', s: '#viewBtnDay, #mobViewDay', x: 'Zeigt einen einzelnen Tag, gut für kleine Bildschirme.' },
+    { a: 'Wochenplan', t: 'Ansicht Prüfungen', s: '#viewBtnExams, #mobViewExams', x: 'Zeigt alle Lektionen mit gesetztem Häkchen «Prüfung» nach Datum geordnet. Oben wählst du Fächer und Klassen aus (standardmässig alle). Vergangene Prüfungen blendest du bei Bedarf ein. Ein Klick öffnet die Lektion.' },
     { a: 'Wochenplan', t: 'Ansicht Fach', s: '#viewBtnSubject, #mobViewSubject', x: 'Zeigt die Lektionen eines Fachs und einer Klasse nacheinander, unabhängig von der Woche. Gut, um eine Sequenz zu überblicken.' },
     { a: 'Wochenplan', t: '+ Notiz (an der Lektion)', s: '[onclick*="openQuickNoteModal"]', x: 'Hält schnell eine Notiz oder Pendenz zu dieser Lektion fest. Sie erscheint danach auch unter «Notizen & Memos».' },
     { a: 'Wochenplan', t: 'Lektion', s: '[data-help="lessonCard"]', x: 'Tippe auf die Karte, um die Lektion zu planen: Einstieg, Hauptteil, Schluss, Hausaufgaben, Dateien und Notizen.' },

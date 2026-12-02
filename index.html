@@ -225,10 +225,11 @@
                 <span id="syncLedMobile" class="absolute top-1 right-1 w-2 h-2 rounded-full bg-amber-400"></span>
             </button>
             <div id="mobileMenu" class="hidden absolute right-2 top-full mt-1 w-64 bg-white border border-slate-200 rounded-xl shadow-lg p-2 flex flex-col gap-0.5 text-sm z-40" onclick="event.stopPropagation()">
-                <div class="grid grid-cols-3 gap-1 mb-1">
+                <div class="grid grid-cols-4 gap-1 mb-1">
                     <button type="button" id="mobViewWeek" onclick="userSetView('week');closeMobileMenu()" class="py-1.5 rounded-lg border border-slate-200 font-bold text-xs">Woche</button>
                     <button type="button" id="mobViewDay" onclick="userSetView('day');closeMobileMenu()" class="py-1.5 rounded-lg border border-slate-200 font-bold text-xs">Tag</button>
                     <button type="button" id="mobViewSubject" onclick="userSetView('subject');closeMobileMenu()" class="py-1.5 rounded-lg border border-slate-200 font-bold text-xs">Fach</button>
+                    <button type="button" id="mobViewExams" onclick="userSetView('exams');closeMobileMenu()" class="py-1.5 rounded-lg border border-slate-200 font-bold text-[10.5px]">Prüfungen</button>
                 </div>
                 <button type="button" onclick="closeMobileMenu();openJournalModal()" class="flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-slate-50 text-left"><i data-lucide="history" class="w-4 h-4 text-indigo-600"></i> Änderungsverlauf</button>
                 <button type="button" onclick="closeMobileMenu();openUniversalImportModal()" class="flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-slate-50 text-left"><i data-lucide="upload-cloud" class="w-4 h-4 text-indigo-600"></i> Datei / Sequenz</button>
@@ -369,6 +370,7 @@
                     <button type="button" id="viewBtnWeek" onclick="userSetView('week')" class="px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-2xs">Woche</button>
                     <button type="button" id="viewBtnDay" onclick="userSetView('day')" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900">Tag</button>
                     <button type="button" id="viewBtnSubject" onclick="userSetView('subject')" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900">Fach</button>
+                    <button type="button" id="viewBtnExams" onclick="userSetView('exams')" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900">Prüfungen</button>
                 </div>
                 </div>
                 <div></div>
@@ -383,6 +385,7 @@
             <main id="planViewSection" class="flex-1 p-3 md:p-4 overflow-x-auto custom-scroll">
                 <div id="weekGridContainer" class="week-fit grid grid-cols-1 md:grid-cols-5 gap-3 md:min-w-[1080px]"></div>
                 <div id="subjectViewContainer" class="hidden"></div>
+                <div id="examViewContainer" class="hidden"></div>
             </main>
 
             <aside id="aiRightSidebar" class="hidden fixed inset-0 z-40 sm:z-20 w-full sm:w-[370px] shrink-0 bg-white border-l border-slate-200 flex flex-col sm:sticky sm:inset-auto shadow-lg text-xs">
@@ -3749,7 +3752,7 @@ HA: ...</pre>
             const wdWrap = document.getElementById('weekDayToggleWrap');
 
             [wrapper, notesSec, holSec, prepSec].forEach(s => s.classList.add('hidden'));
-            document.getElementById('subjectFilterBar')?.classList.toggle('hidden', !(tab === 'plan' && viewMode === 'subject'));
+            document.getElementById('subjectFilterBar')?.classList.toggle('hidden', !(tab === 'plan' && (viewMode === 'subject' || viewMode === 'exams')));
             document.getElementById('svBulkBar')?.classList.toggle('hidden', !(tab === 'plan' && viewMode === 'subject' && svSelect.on));
             [['plan', 'mobTabPlan'], ['notes', 'mobTabNotes'], ['prep', 'mobTabPrep'], ['holidays', 'mobTabHolidays']].forEach(([t, id]) => {
                 const el = document.getElementById(id);
@@ -3966,7 +3969,9 @@ HA: ...</pre>
             const el = document.getElementById('mobileDateLabel');
             if (!el) return;
             const dayNames = ["Mo", "Di", "Mi", "Do", "Fr"];
-            if (viewMode === 'subject') {
+            if (viewMode === 'exams') {
+                el.innerText = 'Prüfungen';
+            } else if (viewMode === 'subject') {
                 el.innerText = `Fach: ${subjectDisplayName(subjectViewState().subject) || '–'}`;
             } else if (viewMode === 'day') {
                 const d = new Date(currentMonday); d.setDate(currentMonday.getDate() + selectedDayIdx);
@@ -3976,7 +3981,7 @@ HA: ...</pre>
                 const fri = new Date(currentMonday); fri.setDate(currentMonday.getDate() + 4);
                 el.innerText = `KW ${getWeekNumber(currentMonday)} · ${currentMonday.getDate()}.${currentMonday.getMonth() + 1}.–${fri.getDate()}.${fri.getMonth() + 1}.`;
             }
-            [['mobViewWeek', 'week'], ['mobViewDay', 'day'], ['mobViewSubject', 'subject']].forEach(([id, m]) => {
+            [['mobViewWeek', 'week'], ['mobViewDay', 'day'], ['mobViewSubject', 'subject'], ['mobViewExams', 'exams']].forEach(([id, m]) => {
                 const b = document.getElementById(id);
                 if (b) b.className = `py-1.5 rounded-lg border font-bold text-xs ${viewMode === m ? 'bg-indigo-600 text-white border-indigo-600' : 'border-slate-200 text-slate-700'}`;
             });
@@ -4165,11 +4170,13 @@ HA: ...</pre>
             document.getElementById('viewBtnWeek').className = mode === 'week' ? on : off;
             document.getElementById('viewBtnDay').className = mode === 'day' ? on : off;
             document.getElementById('viewBtnSubject').className = mode === 'subject' ? on : off;
+            document.getElementById('viewBtnExams').className = mode === 'exams' ? on : off;
             const sv = document.getElementById('subjectViewContainer');
-            grid.classList.toggle('hidden', mode === 'subject');
+            grid.classList.toggle('hidden', mode === 'subject' || mode === 'exams');
             sv.classList.toggle('hidden', mode !== 'subject');
+            document.getElementById('examViewContainer').classList.toggle('hidden', mode !== 'exams');
             const planVisible = !document.getElementById('planWithSidebarWrapper').classList.contains('hidden');
-            document.getElementById('subjectFilterBar').classList.toggle('hidden', !(mode === 'subject' && planVisible));
+            document.getElementById('subjectFilterBar').classList.toggle('hidden', !((mode === 'subject' || mode === 'exams') && planVisible));
             syncHeaderHeightVar();
             if (mode === 'week') grid.className = "week-fit grid grid-cols-1 md:grid-cols-5 gap-3 md:min-w-[1080px]";
             else if (mode === 'day') grid.className = "day-large grid grid-cols-1 max-w-2xl mx-auto gap-4";
@@ -4183,6 +4190,110 @@ HA: ...</pre>
         const SUBJECT_NAMES = { 'DEUTSCH': 'Deutsch', 'ENGLISCH': 'Englisch', 'MUSIK': 'Musik', 'GESCHICHTE': 'Geschichte', 'GEOGRAFIE': 'Geografie', 'ECON': 'Econ' };
         function subjectKeyOf(slot) { return getStyleForSlot(slot.subject, '').label; }
         function subjectDisplayName(key) { return key ? (SUBJECT_NAMES[key] || key) : ''; }
+        // ---------- Prüfungen-Ansicht: alle Lektionen mit Häkchen «Prüfung», filterbar nach Fach und Klasse ----------
+        function examViewState() {
+            let st = {};
+            try { st = JSON.parse(localStorage.getItem('sekPlaner_examView') || '{}') || {}; } catch (e) { st = {}; }
+            const subjects = [...new Set(weeklyTemplate.map(subjectKeyOf))].sort((a, b) => subjectDisplayName(a).localeCompare(subjectDisplayName(b), 'de'));
+            const classes = [...new Set(weeklyTemplate.map(s => s.className))].sort((a, b) => a.localeCompare(b, 'de', { numeric: true }));
+            const offS = new Set(st.offSubjects || []), offC = new Set(st.offClasses || []);
+            return { subjects, classes, offS, offC, selS: subjects.filter(k => !offS.has(k)), selC: classes.filter(c => !offC.has(c)), showPast: !!st.showPast, raw: st };
+        }
+        function saveExamViewState(st) {
+            try { localStorage.setItem('sekPlaner_examView', JSON.stringify({ offSubjects: [...st.offS], offClasses: [...st.offC], showPast: !!st.showPast })); } catch (e) {}
+        }
+        function examViewToggle(kind, val, on) {
+            const st = examViewState();
+            const set = kind === 'subject' ? st.offS : st.offC;
+            if (on) set.delete(val); else set.add(val);
+            saveExamViewState(st);
+            const y = window.scrollY; renderCalendar(); window.scrollTo(0, y);
+        }
+        function examViewAll(kind) {
+            const st = examViewState();
+            (kind === 'subject' ? st.offS : st.offC).clear();
+            saveExamViewState(st);
+            const y = window.scrollY; renderCalendar(); window.scrollTo(0, y);
+        }
+        function examViewTogglePast(on) {
+            const st = examViewState();
+            st.showPast = !!on;
+            saveExamViewState(st);
+            renderCalendar();
+        }
+        function renderExamView() {
+            const box = document.getElementById('examViewContainer');
+            if (!box) return;
+            const st = examViewState();
+            const todayISO = formatDateISO(new Date());
+            const { start: syS, end: syE } = schoolYearRange(currentSchoolYear);
+            const months = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+            const dayShort = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+            const all = [];
+            Object.entries(lessonsStore).forEach(([key, l]) => {
+                if (!l || !l.isExam) return;
+                const iso = String(key).split('_')[0];
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || iso < syS || iso > syE) return;
+                const slot = slotForLessonKey(key);
+                if (!slot) return;
+                all.push({ key, iso, l, slot, subj: subjectKeyOf(slot), cls: slot.className });
+            });
+            const shown = all.filter(x => st.selS.includes(x.subj) && st.selC.includes(x.cls) && (st.showPast || x.iso >= todayISO));
+            shown.sort((a, b) => (a.iso + a.slot.start).localeCompare(b.iso + b.slot.start) || a.cls.localeCompare(b.cls, 'de', { numeric: true }));
+            const hiddenPast = all.filter(x => st.selS.includes(x.subj) && st.selC.includes(x.cls) && x.iso < todayISO).length;
+
+            const chip = (on, label, handler, extra = '') => `<label class="flex items-center gap-1.5 px-2 py-1 rounded-lg border cursor-pointer ${on ? 'bg-indigo-50 border-indigo-200 text-indigo-900' : 'bg-white border-slate-200 text-slate-500'} font-bold">
+                <input type="checkbox" ${on ? 'checked' : ''} onchange="${handler}" class="rounded text-indigo-600">${extra}${escapeHtml(label)}</label>`;
+            document.getElementById('subjectFilterBar').innerHTML = `
+                <div class="max-w-[1600px] mx-auto flex flex-col gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2 shadow-2xs text-xs">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="font-bold text-slate-700 w-14">Fächer</span>
+                        <button type="button" onclick="examViewAll('subject')" class="px-2 py-1 rounded-lg border font-bold ${st.offS.size ? 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700' : 'bg-indigo-600 border-indigo-600 text-white'}">Alle</button>
+                        ${st.subjects.map(k => chip(!st.offS.has(k), subjectDisplayName(k), `examViewToggle('subject', ${jsArg(k)}, this.checked)`)).join('')}
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="font-bold text-slate-700 w-14">Klassen</span>
+                        <button type="button" onclick="examViewAll('class')" class="px-2 py-1 rounded-lg border font-bold ${st.offC.size ? 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700' : 'bg-indigo-600 border-indigo-600 text-white'}">Alle</button>
+                        ${st.classes.map(c => chip(!st.offC.has(c), c, `examViewToggle('class', ${jsArg(c)}, this.checked)`)).join('')}
+                        <label class="flex items-center gap-1.5 font-bold text-slate-700 ml-auto cursor-pointer"><input type="checkbox" ${st.showPast ? 'checked' : ''} onchange="examViewTogglePast(this.checked)" class="rounded text-indigo-600"> Vergangene anzeigen${!st.showPast && hiddenPast ? ` <span class="text-slate-400 font-semibold">(${hiddenPast})</span>` : ''}</label>
+                    </div>
+                </div>`;
+
+            let html = '';
+            if (!shown.length) {
+                html = `<div class="py-10 text-center text-xs text-slate-400 italic">${all.length ? 'Keine Prüfungen für diese Auswahl.' : 'Noch keine Prüfung markiert. In der Lektion das Häkchen «Prüfung / Lernkontrolle» setzen.'}</div>`;
+            } else {
+                let curMonth = '', curWeek = '';
+                shown.forEach(x => {
+                    const dt = new Date(`${x.iso}T12:00:00`);
+                    const mKey = x.iso.slice(0, 7);
+                    if (mKey !== curMonth) {
+                        curMonth = mKey; curWeek = '';
+                        html += `<h3 style="margin-top:1rem" class="mb-1 text-sm font-extrabold text-slate-900">${months[dt.getMonth()]} ${dt.getFullYear()}</h3>`;
+                    }
+                    const mon = formatDateISO(getMonday(dt));
+                    if (mon !== curWeek) {
+                        curWeek = mon;
+                        html += `<div class="mt-2 mb-0.5 text-[10.5px] font-extrabold uppercase tracking-wide text-slate-400">KW ${getWeekNumber(getMonday(dt))}</div>`;
+                    }
+                    const style = getStyleForSlot(x.slot.subject, x.slot.className);
+                    const past = x.iso < todayISO, isToday = x.iso === todayISO;
+                    const topic = lessonTopicLabel(x.l, 90);
+                    const unplanned = topic === '(noch nicht geplant)';
+                    html += `<button type="button" onclick="openLessonFromYear(${jsArg(x.key)})" class="w-full text-left flex items-center gap-3 bg-white border ${isToday ? 'border-indigo-400' : 'border-slate-200'} hover:bg-slate-50 rounded-xl px-3 py-2 mb-1 ${past ? 'opacity-60' : ''}">
+                        <span style="width:6px;align-self:stretch" class="rounded-full ${style.headerBg}"></span>
+                        <span class="w-24 shrink-0 text-[11.5px] font-extrabold ${isToday ? 'text-indigo-700' : 'text-slate-700'}">${dayShort[dt.getDay()]} ${dt.getDate()}.${dt.getMonth() + 1}.<span class="block text-[10px] font-semibold text-slate-400">${escapeHtml(x.slot.start)}${isToday ? ' · Heute' : ''}</span></span>
+                        <span class="w-24 shrink-0 text-[11.5px] font-bold text-slate-600">${escapeHtml(subjectDisplayName(x.subj))}</span>
+                        <span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10.5px] font-extrabold">${escapeHtml(x.cls)}</span>
+                        <span class="flex-1 min-w-0 truncate text-[12px] ${unplanned ? 'italic text-slate-400' : 'text-slate-800 font-semibold'}">${escapeHtml(unplanned ? 'Prüfung (ohne Titel)' : topic)}</span>
+                    </button>`;
+                });
+                html = `<div style="margin-bottom:.5rem" class="text-[11px] font-bold text-slate-500">${shown.length} Prüfung${shown.length === 1 ? '' : 'en'}</div>` + html;
+            }
+            box.innerHTML = `<div class="max-w-3xl mx-auto text-xs">${html}</div>`;
+            refreshIcons();
+        }
+
         function subjectViewState() {
             let st = {};
             try { st = JSON.parse(localStorage.getItem('sekPlaner_subjectView') || '{}') || {}; } catch (e) { st = {}; }
@@ -4430,7 +4541,7 @@ HA: ...</pre>
         }
         // Scrollt zur laufenden bzw. nächsten Lektion von heute. Nach Schulschluss / am Wochenende: kein Sprung.
         function scrollToCurrentLesson() {
-            if (viewMode === 'subject') return false;
+            if (viewMode === 'subject' || viewMode === 'exams') return false;
             if (document.getElementById('planWithSidebarWrapper').classList.contains('hidden')) return false;
             const el = document.querySelector('#weekGridContainer [data-now="current"]') || document.querySelector('#weekGridContainer [data-now="next"]');
             if (!el) return false;
@@ -4507,6 +4618,7 @@ HA: ...</pre>
         function renderCalendarInner() {
             updateMobileDateLabel();
             if (viewMode === 'subject') { renderSubjectView(); return; }
+            if (viewMode === 'exams') { renderExamView(); return; }
             const months = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
             const dayNames = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag"];
 
@@ -11121,7 +11233,7 @@ ${listing}`;
     </script>
 <script>
 /* Feedback: öffnet das anonyme Tally-Formular (App, Version und Gerät werden mitgegeben, keine Personendaten) */
-function openAppFeedback(){var q=new URLSearchParams({app:'sekplaner',version:'21.23',geraet:(navigator.userAgent||'').slice(0,120)});window.open('https://tally.so/r/GeR9re?'+q.toString(),'_blank','noopener');}
+function openAppFeedback(){var q=new URLSearchParams({app:'sekplaner',version:'21.24',geraet:(navigator.userAgent||'').slice(0,120)});window.open('https://tally.so/r/GeR9re?'+q.toString(),'_blank','noopener');}
 
 /* ===== Zurück-Geste (Handy): ein Schritt zurück statt App schliessen ===== */
 (function(){

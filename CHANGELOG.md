@@ -1,5 +1,8 @@
 # Änderungen
 
+## Version 21.24 – 02.12.2026
+- Neu: Ansicht **«Prüfungen»** im Wochenplan (neben Woche, Tag, Fach). Sie zeigt alle Lektionen mit Häkchen «Prüfung» nach Datum, gruppiert nach Monat und Woche. Fächer und Klassen lassen sich einzeln an- und abwählen (standardmässig alle), vergangene Prüfungen sind ein- und ausblendbar. Ein Klick öffnet die Lektion. Die Auswahl wird gemerkt.
+
 ## Version 21.23 – 30.11.2026
 - Fehler behoben: Nach dem Schliessen oder Speichern einer Lektion sprang die Seite nach oben (gemessen in der Fachansicht). Die Scrollposition bleibt jetzt erhalten. «Zu heute» und «Heute» springen weiterhin zur aktuellen Woche.
 
