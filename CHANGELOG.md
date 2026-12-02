@@ -1,5 +1,8 @@
 # Änderungen
 
+## Version 21.25 – 02.12.2026
+- Prüfungen-Ansicht: Neben **«Alle»** gibt es jetzt **«Keine»** für Fächer und Klassen. Damit wählst du zuerst alles ab und hakst dann nur das Gewünschte an. Die Filter funktionieren jetzt auch in der Demo.
+
 ## Version 21.24 – 02.12.2026
 - Neu: Ansicht **«Prüfungen»** im Wochenplan (neben Woche, Tag, Fach). Sie zeigt alle Lektionen mit Häkchen «Prüfung» nach Datum, gruppiert nach Monat und Woche. Fächer und Klassen lassen sich einzeln an- und abwählen (standardmässig alle), vergangene Prüfungen sind ein- und ausblendbar. Ein Klick öffnet die Lektion. Die Auswahl wird gemerkt.
 
