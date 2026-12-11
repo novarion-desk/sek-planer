@@ -1,7 +1,13 @@
 # Änderungen
 
+## Version 21.27 – 11.12.2026
+- «📥 Inhalt importieren» in der Lektion: Du kannst jetzt auch eine **Datei** (Word, PDF, Text) hineinziehen oder auswählen, statt Text einzufügen.
+- Neu im gleichen Dialog: **«Mit KI gliedern»** ordnet ungegliederten Text in Titel, Vorbereiten, Einstieg, Hauptteil, Schluss und HA. Danach wie gewohnt ankreuzen und ersetzen.
+
 ## Version 21.26 – 11.12.2026
-- Neu: Knopf **«Inhalt komplett ersetzen»** in jeder Lektion (neben den Vorlagen). Text einfügen oder eine Datei (Word, PDF, Text) hineinziehen, und nur diese eine Lektion wird neu befüllt, ohne Umweg über den Sequenz-Import. Ersetzt werden Einstieg, Hauptteil, Schluss, HA und Vorbereiten, der Titel nur, wenn der Text mit «Lektion …: Titel» beginnt. Datum, Unit, Gefäss, Prüfung, Dateien, Pendenzen und «HA auf heute» bleiben. Stehen mehrere Lektionen im Text, wählst du eine aus. «Mit KI gliedern» ordnet ungegliederten Text in die Abschnitte. Eine Vorschau zeigt vorher, was übernommen wird; die alte Fassung bleibt unter «Frühere Versionen».
+- Neu: In jeder Lektion oben **«📥 Inhalt importieren»**. Text einfügen, pro Teil (Titel, Vorbereiten, Einstieg, Hauptteil, Schluss, HA) ankreuzen, was ersetzt wird; standardmässig alles. Was im Text fehlt, bleibt unverändert. Pendenzen, Dateien und Links bleiben. Gespeichert wird mit «Speichern».
+- Neu: **«📋 KI-Prompt kopieren»** in der Lektion (eine Lektion) und oben im Sequenz-Import (Sequenz und eine Lektion).
+- Import: Codeblock-Zeichen aus KI-Antworten werden ignoriert.
 
 ## Version 21.25 – 02.12.2026
 - Prüfungen-Ansicht: Neben **«Alle»** gibt es jetzt **«Keine»** für Fächer und Klassen. Damit wählst du zuerst alles ab und hakst dann nur das Gewünschte an. Die Filter funktionieren jetzt auch in der Demo.

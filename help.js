@@ -81,7 +81,6 @@
     { a: 'Lektion planen', t: 'Stundenthema', s: '#editLessonTitle', x: 'Das Thema oder der Fokus dieser Lektion in einem Satz.' },
     { a: 'Lektion planen', t: 'Vorlage einfügen', s: '[onclick*="openTemplatePicker"]', x: 'Fügt eine gespeicherte Vorlage in diese Lektion ein.' },
     { a: 'Lektion planen', t: 'Als Vorlage speichern', s: '[onclick*="saveLessonAsTemplate"]', x: 'Speichert diese Lektion als Vorlage, um sie später wiederzuverwenden.' },
-    { a: 'Lektion planen', t: 'Inhalt komplett ersetzen', s: '#replaceLessonBtn', x: 'Befüllt nur diese Lektion neu: Text einfügen oder Datei hineinziehen (z. B. aus NotebookLM / Gemini). Ersetzt Einstieg, Hauptteil, Schluss, HA und Vorbereiten; Datum, Unit und Dateien bleiben. Die alte Fassung findest du unter «Frühere Versionen».' },
     { a: 'Lektion planen', t: 'Einstieg, Hauptteil, Schluss', s: '#editPhaseEinstieg, #editPhaseHauptteil, #editPhaseSchluss', x: 'Der Ablauf der Lektion in drei Phasen. Du kannst fett, kursiv, unterstrichen und mit Aufzählungen schreiben.' },
     { a: 'Lektion planen', t: 'KI-Phase wählen', s: '#aiPhaseEinstieg, #aiPhaseHauptteil, #aiPhaseSchluss', x: 'Wählt, für welche Phase die KI einen Vorschlag machen soll.' },
     { a: 'Lektion planen', t: 'Freier Auftrag', s: '#aiPhaseFrei', x: 'Die KI macht genau das, was du in das Feld schreibst, ohne feste Phase.' },
@@ -126,7 +125,10 @@
     { a: 'Import', t: '4. Chalk-Planboard', s: '#impTypeBtn_chalk', x: 'Liest einen Wochenexport aus Chalk-Planboard (PDF) ein.' },
     { a: 'Import', t: 'Dateien auswählen', s: '[onclick*="universalFileInput"]', x: 'Wähle die Datei von diesem Gerät.' },
     { a: 'Import', t: 'Mit KI in Lektionen gliedern', s: '#formatSeqAiBtn', x: 'Die KI gliedert eingefügten Text in einzelne Lektionen. Du prüfst die Zuordnung, bevor etwas übernommen wird.' },
-    { a: 'Import', t: 'Prompt für NotebookLM / Gemini kopieren', s: '[onclick*="copyNotebookPrompt"]', x: 'Kopiert einen fertigen Auftrag, den du in NotebookLM oder Gemini einfügen kannst, um deine Unterlagen passend aufzubereiten.' },
+    { a: 'Import', t: 'KI-Prompt: Sequenz', s: '[onclick*="copyNotebookPrompt"]', x: 'Kopiert einen fertigen Auftrag für deine KI, damit sie eine ganze Sequenz im passenden Format liefert.' },
+    { a: 'Import', t: 'KI-Prompt: Eine Lektion', s: '#importPromptSingleBtn', x: 'Kopiert denselben Auftrag für genau eine Lektion.' },
+    { a: 'Lektion', t: 'Inhalt importieren', s: '[onclick*="openLessonImport"]', x: 'Text der KI einfügen oder eine Datei (Word, PDF, Text) hineinziehen, bei Bedarf «Mit KI gliedern», dann pro Teil ankreuzen, was ersetzt werden soll (standardmässig alles). Mit «Speichern» übernehmen.' },
+    { a: 'Lektion', t: 'KI-Prompt kopieren', s: '#lessonPromptBtn', x: 'Kopiert einen fertigen Auftrag für deine KI, damit sie genau eine Lektion im passenden Format liefert.' },
     { a: 'Import', t: 'Ausgewählte Zuordnung übernehmen', s: '[onclick*="applyUniversalImportSelection"]', x: 'Übernimmt die angewählten Einträge in deinen Planer.' },
 
     // ---------- Einstellungen & Backup ----------

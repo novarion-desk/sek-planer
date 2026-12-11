@@ -635,6 +635,10 @@
 
             <!-- Scrollbarer Mittelteil -->
             <div id="lessonModalScrollBody" class="flex-1 min-h-0 p-3.5 sm:p-5 overflow-y-auto overscroll-contain custom-scroll flex flex-col gap-4 text-xs">
+                <div id="lessonImportBar" class="flex flex-wrap items-center gap-2 shrink-0">
+                    <button type="button" onclick="openLessonImport()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold">📥 Inhalt importieren</button>
+                    <button type="button" id="lessonPromptBtn" onclick="copyLessonPrompt()" class="px-3 py-1.5 bg-white border border-indigo-200 hover:bg-indigo-50 text-indigo-900 rounded-lg font-bold">📋 KI-Prompt kopieren</button>
+                </div>
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-stretch">
                     <div class="sm:col-span-8 bg-sky-100/80 border border-sky-300 rounded-xl p-2.5 flex flex-col gap-1">
                         <label class="font-extrabold text-sky-950 flex items-center gap-1.5 text-[11px]">
@@ -673,10 +677,6 @@
                     <span class="font-bold text-slate-600">📋 Vorlagen:</span>
                     <button type="button" onclick="openTemplatePicker()" class="px-2.5 py-1 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg font-bold text-slate-800">Vorlage einfügen</button>
                     <button type="button" onclick="saveLessonAsTemplate()" class="px-2.5 py-1 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg font-bold text-slate-800">Diese Lektion als Vorlage speichern</button>
-                    <button type="button" id="replaceLessonBtn" onclick="openReplaceLessonDialog()" title="Text oder Datei einfügen (z. B. aus NotebookLM / Gemini) und damit nur diese eine Lektion komplett neu befüllen" class="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold flex items-center gap-1">
-                        <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
-                        <span>Inhalt komplett ersetzen</span>
-                    </button>
                 </div>
 
                 <!-- VORBEREITEN -->
@@ -1109,6 +1109,11 @@
             </div>
 
             <div class="flex-1 min-h-0 p-4 md:p-5 overflow-y-auto overscroll-contain custom-scroll flex flex-col gap-4">
+                <div id="importPromptBar" class="flex flex-wrap items-center gap-2 bg-indigo-50/70 border border-indigo-200 rounded-xl p-2.5">
+                    <span class="font-extrabold text-indigo-950">KI-Prompt kopieren:</span>
+                    <button type="button" onclick="copyNotebookPrompt()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold">📋 Sequenz</button>
+                    <button type="button" id="importPromptSingleBtn" onclick="copyLessonPrompt()" class="px-3 py-1.5 bg-white border border-indigo-200 hover:bg-indigo-50 text-indigo-900 rounded-lg font-bold">📋 Eine Lektion</button>
+                </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                     <button type="button" id="impTypeBtn_sequence" onclick="setImportCategory('sequence')" class="p-3 rounded-xl border-2 border-indigo-600 bg-indigo-50/70 text-left flex flex-col gap-1 transition-all">
                         <span class="font-extrabold text-indigo-950 text-xs">1. Lektionenablauf / Sequenz</span>
@@ -1185,9 +1190,6 @@ HA: ...</pre>
                                 <div>• <strong>Vorbereiten</strong> ist freiwillig und steht zwischen Titel und Einstieg. Jede Zeile mit «-» wird eine Checkbox.</div>
                                 <div>• <strong>Drucken:</strong> Blatt und Anzahl · <strong>Zeigen:</strong> nur projizieren · <strong>Digital:</strong> Apps, Fragen, Medien · <strong>Material:</strong> mitnehmen oder bereitlegen (auch schon verteilte Blätter)</div>
                                 <div>• Nicht benötigte Zeilen weglassen.</div>
-                                <button type="button" onclick="copyNotebookPrompt()" class="self-start px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded font-bold text-[10.5px]">
-                                    📋 Prompt für NotebookLM / Gemini kopieren
-                                </button>
                             </div>
                         </details>
 
@@ -1597,6 +1599,7 @@ HA: ...</pre>
         document.addEventListener('keydown', (e) => {
             if (e.key !== 'Escape') return;
             if (!document.getElementById('filePreviewModal').classList.contains('hidden')) { closeFilePreview(); return; }
+            if (document.getElementById('lessonImportOverlay')) { closeLessonImport(); return; }
             const closers = { quickNoteModal: () => closeQuickNoteModal(), lessonModal: () => closeLessonModal(),
                 universalImportModal: () => closeUniversalImportModal(), scheduleEditorModal: () => closeScheduleEditorModal(),
                 settingsModal: () => closeSettingsModal(), searchModal: () => closeSearchModal(), versionsModal: () => closeVersionsModal(),
@@ -5871,26 +5874,196 @@ Text:
         // =========================================================================
         // 8. UNIVERSELLER DATEI- & SEQUENZ-IMPORT
         // =========================================================================
-        function copyNotebookPrompt() {
-            const promptText = `Erstelle aus diesen Unterlagen einen Lektionenablauf für die Sekundarstufe I (Kanton Zürich, Niveau A, 45 Minuten pro Lektion).
-WICHTIG: Schreibe KEINE Einleitung und KEINE Tabelle, sondern beginne direkt mit «Lektion 1:». Nutze für jede Lektion exakt dieses Format und trenne die Lektionen durch genau eine Leerzeile:
-
-Lektion 1: [Kurzer Stundentitel]
-Vorbereiten:
+        const PROMPT_FORMAT = `Lektion 1: [kurzer Titel]
+@DATUM@Vorbereiten:
 - Drucken: [Blatt und Anzahl]
-- Zeigen: [nur projizieren]
+- Zeigen: [was nur projiziert wird]
 - Digital: [Apps, Fragen, Medien]
 - Material: [mitnehmen oder bereitlegen]
-Einstieg: [Aktivierender Einstieg, ca. 5-10 Min]
-Hauptteil: [Erarbeitung, Aufgaben, Sozialform, Material]
-Schluss: [Sicherung / Ausblick, ca. 5 Min]
-HA: [Hausaufgabe auf nächste Stunde]
+Einstieg: [ca. 5–10 Min.]
+Hauptteil: [Aufgaben, Sozialform, Material]
+Schluss: [Sicherung/Ausblick, ca. 5 Min.]
+HA: [Hausaufgabe in einer Zeile]`;
+        const PROMPT_LESSON = `Erstelle aus meinen Angaben und Unterlagen GENAU EINE Lektion (45 Minuten, Sekundarstufe I, Kanton Zürich, Niveau A, falls ich nichts anderes schreibe).
 
-Regeln für «Vorbereiten»: eine Zeile pro Punkt, mit «- » beginnen. Drucken: = Blatt und Anzahl; Zeigen: = nur projizieren; Digital: = Apps, Fragen, Medien; Material: = mitnehmen oder bereitlegen (auch schon verteilte Blätter). Nenne nur Blätter und Material, die in den Unterlagen vorkommen. Erfinde nichts. Nicht benötigte Zeilen weglassen; ohne Vorbereitung den ganzen Block weglassen.
+Gib nur die Lektion in einem Codeblock aus, ohne Einleitung, Tabelle oder Markdown, exakt so:
 
-Regel für Daten: Nur wenn in den Unterlagen für eine Lektion ein Datum steht, direkt unter den Titel eine eigene Zeile setzen: «Datum: 4.1.2027» (für alle Klassen) oder je Klasse «Datum 2Aa: 4.1.2027». Erfinde keine Daten und keine Klassennamen.`;
-            navigator.clipboard?.writeText(promptText);
-            showToast("Format-Prompt für NotebookLM / Gemini kopiert!");
+${PROMPT_FORMAT.replace('@DATUM@', '')}
+
+Regeln: Die Überschriften genau so schreiben. Einstieg, Hauptteil und Schluss dürfen mehrere Zeilen haben, Aufzählungen mit «- ». Nicht Benötigtes weglassen. Keine Blätter oder Materialien erfinden.`;
+        const PROMPT_SEQUENCE = `Erstelle aus meinen Angaben und Unterlagen eine Lektionssequenz (je 45 Minuten, Sekundarstufe I, Kanton Zürich, Niveau A, falls ich nichts anderes schreibe). Fehlt die Anzahl Lektionen, frage zuerst danach.
+
+Gib nur die Sequenz in einem Codeblock aus, ohne Einleitung, Tabelle oder Markdown. Jede Lektion exakt so, dazwischen eine Leerzeile:
+
+${PROMPT_FORMAT.replace('@DATUM@', 'Datum: [nur falls bekannt, z. B. 4.1.2027]\n')}
+
+Regeln: Fortlaufend nummerieren (Lektion 2, Lektion 3 …). Die Überschriften genau so schreiben. Einstieg, Hauptteil und Schluss dürfen mehrere Zeilen haben, Aufzählungen mit «- ». Nicht Benötigtes weglassen. Keine Daten, Klassen, Blätter oder Materialien erfinden. Daten je Klasse nur, wenn ich sie nenne: «Datum 2Aa: 4.1.2027».`;
+
+        async function copyPromptText(text, label) {
+            let ok = false;
+            try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
+                const ta = document.createElement('textarea');
+                ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+                document.body.appendChild(ta); ta.select();
+                try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+                ta.remove();
+            }
+            if (ok) showToast(`Prompt «${label}» kopiert. Jetzt in deine KI einfügen.`);
+            else window.prompt('Kopieren hat nicht geklappt. Bitte den Text selbst kopieren:', text);
+        }
+        function copyNotebookPrompt() { copyPromptText(PROMPT_SEQUENCE, 'Sequenz'); }
+        function copyLessonPrompt() { copyPromptText(PROMPT_LESSON, 'Eine Lektion'); }
+
+        // ---------- Inhalt in EINE Lektion importieren ----------
+        const LESSON_IMPORT_PARTS = [['title', 'Titel'], ['prep', 'Vorbereiten'], ['einstieg', 'Einstieg'], ['hauptteil', 'Hauptteil'], ['schluss', 'Schluss'], ['homework', 'HA']];
+        let lessonImportList = [];
+
+        function parseSingleLessons(raw) {
+            const text = String(raw || '').replace(/^[ \t]*```.*$/gm, '').trim();
+            if (!text) return [];
+            const head = /(?:^|\n)[\s*#>_]*Lektion\s+\d+\b/i;
+            const first = text.search(head);
+            const blocks = first >= 0
+                ? text.slice(first).trim().split(/(?=\n[\s*#>_]*Lektion\s+\d+\b)/i).map(b => b.trim()).filter(Boolean)
+                : [text];
+            return blocks.map(block => {
+                const firstLine = block.split('\n')[0].replace(/^[\s*#>_]+/, '').replace(/\*\*/g, '').trim();
+                const noTitle = /^(Vorbereiten|Einstieg|Hauptteil|Schluss|HA|Hausaufgaben?|Datum[^:]*)\s*:/i.test(firstLine) || /^Lektion\s+\d+\s*[:.\-–]?$/i.test(firstLine);
+                const body = noTitle && !/^Lektion/i.test(firstLine) ? 'Lektion 1: x\n' + block : block;
+                const p = parseLessonBlockStructure(body);
+                if (noTitle) { if (p.hauptteil === p.title) p.hauptteil = ''; p.title = ''; }
+                // Ohne jede Überschrift setzt die Zerlegung den Titel auch als Hauptteil ein: hier nicht doppeln
+                else if (p.hauptteil === p.title && !/(^|\n)[\s*#>_]*Hauptteil\s*:/i.test(block)) p.hauptteil = '';
+                return p;
+            });
+        }
+
+        function openLessonImport() {
+            if (!activeLessonKey) return;
+            closeLessonImport();
+            const el = document.createElement('div');
+            el.id = 'lessonImportOverlay';
+            el.className = 'fixed inset-0 z-[85] bg-slate-900/60 flex items-center justify-center p-3';
+            el.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Inhalt importieren" class="bg-white rounded-2xl shadow-2xl w-full max-w-lg flex flex-col text-xs" style="max-height:90vh">
+                <div class="px-5 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <div class="text-base font-extrabold text-slate-900">📥 Inhalt importieren</div>
+                    <button type="button" onclick="copyLessonPrompt()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold">📋 KI-Prompt kopieren</button>
+                </div>
+                <div class="flex-1 min-h-0 overflow-y-auto custom-scroll px-5 py-3 flex flex-col gap-2">
+                    <div ondragover="event.preventDefault(); this.classList.add('border-indigo-600', 'bg-indigo-50');"
+                         ondragleave="this.classList.remove('border-indigo-600', 'bg-indigo-50');"
+                         ondrop="event.preventDefault(); this.classList.remove('border-indigo-600', 'bg-indigo-50'); if (event.dataTransfer.files[0]) loadLessonImportFile(event.dataTransfer.files[0]);"
+                         class="border-2 border-dashed border-slate-300 hover:border-indigo-400 bg-white rounded-xl px-3 py-2 flex flex-wrap items-center justify-center gap-2 text-center transition-colors">
+                        <span id="lessonImportFileLabel" class="font-bold text-slate-700">Datei hierher ziehen</span>
+                        <span class="text-[11px] text-slate-400 font-bold">oder</span>
+                        <button type="button" onclick="document.getElementById('lessonImportFile').click()" class="px-3 py-1 bg-white border border-indigo-300 hover:bg-indigo-50 text-indigo-800 rounded-lg font-bold">Datei auswählen</button>
+                        <span class="text-[10.5px] text-slate-500">.docx · .pdf · .txt</span>
+                        <input type="file" id="lessonImportFile" accept=".pdf,.docx,.txt,.md" class="hidden" onchange="if (this.files[0]) loadLessonImportFile(this.files[0]); this.value='';">
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="lessonImportText" class="font-extrabold text-slate-900">Text einfügen</label>
+                        <button type="button" id="lessonImportAiBtn" onclick="formatLessonImportWithAi()" title="Ungegliederten Text von der KI in Titel, Vorbereiten, Einstieg, Hauptteil, Schluss und HA ordnen lassen" class="text-[11px] font-bold text-indigo-600 hover:underline flex items-center gap-1">
+                            <i data-lucide="sparkles" class="w-3 h-3"></i><span>Mit KI gliedern</span>
+                        </button>
+                    </div>
+                    <textarea id="lessonImportText" rows="8" oninput="renderLessonImport()" placeholder="Antwort der KI hier einfügen, z. B.&#10;Lektion 1: Titel&#10;Einstieg: …&#10;Hauptteil: …&#10;Schluss: …&#10;HA: …" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs"></textarea>
+                    <label id="lessonImportPickRow" class="hidden font-bold text-slate-700">Mehrere Lektionen erkannt. Welche?
+                        <select id="lessonImportPick" onchange="renderLessonImportParts()" class="w-full border border-slate-300 rounded-lg px-2 py-1.5"></select>
+                    </label>
+                    <div id="lessonImportParts" class="flex flex-col gap-1.5"></div>
+                </div>
+                <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap justify-end gap-2 rounded-b-2xl">
+                    <button type="button" onclick="closeLessonImport()" class="px-3.5 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-lg font-bold">Abbrechen</button>
+                    <button type="button" id="lessonImportApply" onclick="applyLessonImport()" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold">Angekreuztes ersetzen</button>
+                </div></div>`;
+            document.body.appendChild(el);
+            refreshIcons();
+            renderLessonImport();
+            document.getElementById('lessonImportText').focus();
+        }
+        function closeLessonImport() { document.getElementById('lessonImportOverlay')?.remove(); }
+
+        async function loadLessonImportFile(file) {
+            try {
+                document.getElementById('lessonImportText').value = await readImportFileAsText(file);
+                const label = document.getElementById('lessonImportFileLabel');
+                if (label) label.innerText = `Geladen: ${file.name}`;
+                renderLessonImport();
+            } catch (e) {
+                showToast("Datei konnte nicht gelesen werden: " + e.message);
+            }
+        }
+
+        async function formatLessonImportWithAi() {
+            const ta = document.getElementById('lessonImportText');
+            const raw = ta.value.trim();
+            if (!raw) { showToast('Bitte zuerst Text einfügen oder eine Datei laden.'); return; }
+            const btn = document.getElementById('lessonImportAiBtn');
+            const orig = btn.innerHTML;
+            btn.innerHTML = '<span>KI gliedert…</span>';
+            btn.disabled = true;
+            try {
+                const out = await callGeminiUnified(`${PROMPT_LESSON}\n\nBehalte alle Inhalte, Seitenzahlen und Aufgabennummern. Ignoriere Einleitungen und Dokumenttitel.\n\nUnterlagen:\n${raw.slice(0, 14000)}`);
+                if (!document.getElementById('lessonImportText')) return;   // Dialog inzwischen geschlossen
+                ta.value = String(out || '').replace(/^[ \t]*```.*$/gm, '').trim();
+                renderLessonImport();
+                showToast('Text gegliedert. Bitte prüfen und ankreuzen.');
+            } catch (err) {
+                showToast('KI-Fehler: ' + err.message);
+            } finally {
+                btn.innerHTML = orig;
+                btn.disabled = false;
+                refreshIcons();
+            }
+        }
+
+        function renderLessonImport() {
+            lessonImportList = parseSingleLessons(document.getElementById('lessonImportText').value);
+            const pick = document.getElementById('lessonImportPick');
+            const old = Number(pick.value) || 0;
+            pick.innerHTML = lessonImportList.map((p, i) => `<option value="${i}">${i + 1}. ${escapeHtml(p.title || '(ohne Titel)')}</option>`).join('');
+            pick.value = String(old < lessonImportList.length ? old : 0);
+            document.getElementById('lessonImportPickRow').classList.toggle('hidden', lessonImportList.length < 2);
+            renderLessonImportParts();
+        }
+        function renderLessonImportParts() {
+            const p = lessonImportList[Number(document.getElementById('lessonImportPick').value) || 0];
+            const box = document.getElementById('lessonImportParts');
+            box.innerHTML = !p ? '' : LESSON_IMPORT_PARTS.map(([key, label]) => {
+                const value = key === 'prep' ? p.prep.map(x => '• ' + x).join('\n') : p[key];
+                return `<label class="flex items-start gap-2 border border-slate-200 rounded-lg px-2.5 py-1.5 ${value ? 'bg-white cursor-pointer' : 'bg-slate-50'}">
+                    <input type="checkbox" data-import-part="${key}" ${value ? 'checked' : 'disabled'} onchange="updateLessonImportButton()" class="w-4 h-4 shrink-0">
+                    <span class="flex-1 min-w-0"><span class="font-extrabold text-slate-900">${label}</span>
+                    <span class="block ${value ? 'text-slate-700' : 'text-slate-400'}" style="white-space:pre-wrap;overflow-wrap:anywhere">${value ? escapeHtml(value) : 'nicht im Text – bleibt unverändert'}</span></span></label>`;
+            }).join('');
+            updateLessonImportButton();
+        }
+        function updateLessonImportButton() {
+            const btn = document.getElementById('lessonImportApply');
+            const any = !!document.querySelector('#lessonImportParts [data-import-part]:checked');
+            btn.disabled = !any;
+            btn.style.opacity = any ? '1' : '.5';
+        }
+        function applyLessonImport() {
+            const p = lessonImportList[Number(document.getElementById('lessonImportPick').value) || 0];
+            if (!p) return;
+            const on = new Set([...document.querySelectorAll('#lessonImportParts [data-import-part]:checked')].map(c => c.dataset.importPart));
+            if (!on.size) return;
+            if (on.has('title')) document.getElementById('editLessonTitle').value = p.title;
+            if (on.has('einstieg')) document.getElementById('editPhaseEinstieg').innerHTML = plainOrHtmlToEditorHtml(p.einstieg);
+            if (on.has('hauptteil')) document.getElementById('editPhaseHauptteil').innerHTML = plainOrHtmlToEditorHtml(p.hauptteil);
+            if (on.has('schluss')) document.getElementById('editPhaseSchluss').innerHTML = plainOrHtmlToEditorHtml(p.schluss);
+            if (on.has('homework')) document.getElementById('editLessonHomework').value = p.homework;
+            if (on.has('prep')) {
+                const before = tempLessonTodos.filter(t => t.prep);
+                const fresh = p.prep.map((text, i) => ({ id: Date.now() + i + Math.random(), text, done: before.some(t => t.done && t.text.trim().toLowerCase() === text.trim().toLowerCase()), prep: true }));
+                tempLessonTodos = [...tempLessonTodos.filter(t => !t.prep), ...fresh];   // Pendenzen bleiben
+                renderPrepList(true);
+            }
+            closeLessonImport();
+            requestAnimationFrame(() => document.querySelectorAll('#lessonModal [data-autogrow]').forEach(autoGrow));
+            updateParallelPreview();
+            showToast('Importiert. Mit «Speichern» übernehmen.');
         }
 
         function openUniversalImportModal() {
@@ -5981,6 +6154,7 @@ Regel für Daten: Nur wenn in den Unterlagen für eine Lektion ein Datum steht, 
             document.getElementById('importOptionsHolidays').classList.toggle('hidden', cat !== 'holidays');
             document.getElementById('importOptionsChalk').classList.toggle('hidden', cat !== 'chalk');
             document.getElementById('formatSeqAiBtn').classList.toggle('hidden', cat !== 'sequence');
+            document.getElementById('importPromptBar').classList.toggle('hidden', cat !== 'sequence');
             rebuildUniversalPreview();
         }
 
@@ -6290,6 +6464,7 @@ Text:\n${raw.slice(0, 12000)}`;
 
         function extractLessonBlocksFromText(rawText) {
             // erlaubt auch Markdown wie «**Lektion 1:**» oder «### Lektion 1»
+            rawText = rawText.replace(/^[ \t]*```.*$/gm, '');
             const firstLessonMatch = rawText.match(/(?:^|\n)[\s*#>_]*(Lektion\s+1\b)/i);
             if (firstLessonMatch && typeof firstLessonMatch.index === 'number') {
                 const headerIntro = rawText.slice(0, firstLessonMatch.index).trim();
@@ -6369,7 +6544,7 @@ Text:\n${raw.slice(0, 12000)}`;
         }
 
         function parseLessonBlockStructure(blockText) {
-            const lines = blockText.split('\n').map(l => l.trim()).filter(Boolean);
+            const lines = blockText.split('\n').map(l => l.trim()).filter(l => l && !/^```/.test(l));
             // Markdown-Zeichen nur für die Erkennung der Überschriften entfernen
             const plain = (l) => l.replace(/^[\s*#>_]+/, '').replace(/\*\*/g, '').replace(/__/g, '').trim();
             const rawFirstLine = plain(lines[0] || "");
@@ -10958,196 +11133,6 @@ ${listing}`;
             persistTemplates();
             showToast(`Vorlage «${name}» gespeichert.`);
         }
-        // ---------- Einzelne Lektion komplett ersetzen (Text / Datei, ohne Sequenz-Import) ----------
-        // Ersetzt Titel (falls im Text), Einstieg, Hauptteil, Schluss, HA und «Vorbereiten».
-        // Bleiben: Datum/Slot, Unit, Gefäss, Prüfung, Dateien, Sprachmemos, Pendenzen, «HA auf heute».
-        let replaceLessonBlocks = [];
-        function openReplaceLessonDialog() {
-            if (!activeLessonKey) return;
-            document.getElementById('replaceLessonDlg')?.remove();
-            const el = document.createElement('div');
-            el.id = 'replaceLessonDlg';
-            el.className = 'fixed inset-0 z-[85] bg-slate-900/60 flex items-center justify-center p-3';
-            el.innerHTML = `<div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92dvh] flex flex-col text-xs">
-                <div class="px-5 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
-                    <div class="text-base font-extrabold text-slate-900">Diese Lektion komplett ersetzen</div>
-                    <button type="button" onclick="closeReplaceLessonDialog()" class="text-slate-400 hover:text-slate-700 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
-                </div>
-                <div class="flex-1 min-h-0 overflow-y-auto custom-scroll px-5 py-3 flex flex-col gap-3">
-                    <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-2.5 text-amber-900 leading-snug">
-                        Ersetzt <strong>Einstieg, Hauptteil, Schluss, HA und Vorbereiten</strong> dieser Lektion. Der Titel wird nur ersetzt, wenn der Text mit «Lektion …: Titel» beginnt.
-                        Datum, Unit, Gefäss, Prüfung, Dateien, Pendenzen und «HA auf heute» bleiben. Die alte Fassung findest du unter «Frühere Versionen».
-                    </div>
-                    <div id="replaceLessonDrop"
-                         ondragover="event.preventDefault(); this.classList.add('border-indigo-600', 'bg-indigo-50');"
-                         ondragleave="this.classList.remove('border-indigo-600', 'bg-indigo-50');"
-                         ondrop="event.preventDefault(); this.classList.remove('border-indigo-600', 'bg-indigo-50'); if (event.dataTransfer.files[0]) loadReplaceLessonFile(event.dataTransfer.files[0]);"
-                         class="border-2 border-dashed border-slate-300 hover:border-indigo-400 bg-white rounded-xl p-3 flex flex-wrap items-center justify-center gap-2.5 text-center transition-colors">
-                        <span id="replaceLessonDropLabel" class="font-bold text-slate-700">Datei hierher ziehen</span>
-                        <span class="text-[11px] text-slate-400 font-bold">oder</span>
-                        <button type="button" onclick="document.getElementById('replaceLessonFileInput').click()" class="px-3 py-1.5 bg-white border border-indigo-300 hover:bg-indigo-50 text-indigo-800 rounded-lg font-bold">Datei auswählen</button>
-                        <span class="text-[10.5px] text-slate-500">.docx · .pdf · .txt</span>
-                        <input type="file" id="replaceLessonFileInput" accept=".pdf,.docx,.txt,.md" class="hidden" onchange="if (this.files[0]) loadReplaceLessonFile(this.files[0]); this.value='';">
-                    </div>
-                    <div class="flex flex-col gap-1.5">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <label for="replaceLessonText" class="font-extrabold text-slate-900 text-[13px]">Text einfügen</label>
-                            <button type="button" id="replaceLessonAiBtn" onclick="formatReplaceLessonWithAi()" class="text-[11px] font-bold text-indigo-600 hover:underline flex items-center gap-1">
-                                <i data-lucide="sparkles" class="w-3 h-3"></i><span>Mit KI gliedern</span>
-                            </button>
-                        </div>
-                        <textarea id="replaceLessonText" rows="10" oninput="renderReplaceLessonPreview()" placeholder="z. B.&#10;&#10;Lektion 1: Stundentitel&#10;Vorbereiten:&#10;- Drucken: Blatt 1 (1× pro SuS)&#10;Einstieg: …&#10;Hauptteil: …&#10;Schluss: …&#10;HA: …&#10;&#10;Ohne Überschriften kommt alles in den Hauptteil." class="w-full resize-y bg-slate-50/60 border border-slate-200 rounded-lg p-2.5 text-xs text-slate-800 leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
-                    </div>
-                    <div id="replaceLessonPickRow" class="hidden flex items-center gap-2">
-                        <label for="replaceLessonPick" class="font-bold text-indigo-900">Im Text stehen mehrere Lektionen. Übernehmen:</label>
-                        <select id="replaceLessonPick" onchange="renderReplaceLessonPreview(true)" class="bg-white border border-indigo-200 rounded-lg px-2 py-1.5 font-bold text-indigo-950"></select>
-                    </div>
-                    <div id="replaceLessonPreview" class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-500 italic">Vorschau erscheint, sobald Text da ist.</div>
-                </div>
-                <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap justify-end gap-2 rounded-b-2xl">
-                    <button type="button" onclick="closeReplaceLessonDialog()" class="px-3.5 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-lg font-bold">Abbrechen</button>
-                    <button type="button" id="replaceLessonApplyBtn" onclick="applyReplaceLesson()" disabled class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold disabled:opacity-50">Lektion ersetzen &amp; speichern</button>
-                </div></div>`;
-            document.body.appendChild(el);
-            replaceLessonBlocks = [];
-            refreshIcons();
-            document.getElementById('replaceLessonText').focus();
-        }
-        function closeReplaceLessonDialog() { document.getElementById('replaceLessonDlg')?.remove(); }
-
-        async function loadReplaceLessonFile(file) {
-            const label = document.getElementById('replaceLessonDropLabel');
-            try {
-                const text = await readImportFileAsText(file);
-                document.getElementById('replaceLessonText').value = text;
-                if (label) label.innerText = `Geladen: ${file.name}`;
-                renderReplaceLessonPreview();
-            } catch (e) {
-                showToast("Datei konnte nicht gelesen werden: " + e.message);
-            }
-        }
-
-        // Text → Lektionsblöcke. Ohne «Lektion …»-Zeile ist der ganze Text EINE Lektion
-        // (anders als beim Sequenz-Import, der dann an Leerzeilen trennt).
-        function splitReplaceLessonText(raw) {
-            const text = String(raw || '').replace(/\r\n?/g, '\n').trim();
-            if (!text) return [];
-            const first = text.match(/(?:^|\n)[\s*#>_]*Lektion\s+\d+\b/i);
-            if (!first) return [{ text, hasTitle: false }];
-            return text.slice(first.index).trim().split(/(?=\n[\s*#>_]*Lektion\s+\d+\b)/i)
-                .map(b => b.trim()).filter(Boolean).map(b => ({ text: b, hasTitle: true }));
-        }
-
-        function parseReplaceLessonBlock(block) {
-            const currentTitle = document.getElementById('editLessonTitle').value.trim();
-            const src = block.hasTitle ? block.text : `Lektion 1: ${currentTitle || '-'}\n${block.text}`;
-            const parsed = parseLessonBlockStructure(src);
-            const hasBody = src.split('\n').slice(1).some(l => l.trim());
-            if (!hasBody) parsed.hauptteil = '';
-            if (!block.hasTitle) parsed.title = currentTitle;
-            return parsed;
-        }
-
-        function renderReplaceLessonPreview(keepPick) {
-            const raw = document.getElementById('replaceLessonText').value;
-            replaceLessonBlocks = splitReplaceLessonText(raw);
-            const pickRow = document.getElementById('replaceLessonPickRow');
-            const pick = document.getElementById('replaceLessonPick');
-            const prevPick = keepPick ? pick.value : '0';
-            if (replaceLessonBlocks.length > 1) {
-                pick.innerHTML = replaceLessonBlocks.map((b, i) => `<option value="${i}">${escapeHtml(jSnip(b.text.split('\n')[0].replace(/[*#_>]/g, '').trim(), 70))}</option>`).join('');
-                pick.value = prevPick && Number(prevPick) < replaceLessonBlocks.length ? prevPick : '0';
-                pickRow.classList.remove('hidden');
-            } else {
-                pickRow.classList.add('hidden');
-            }
-            const box = document.getElementById('replaceLessonPreview');
-            const btn = document.getElementById('replaceLessonApplyBtn');
-            const block = replaceLessonBlocks[Number(pick.value) || 0];
-            if (!block) {
-                box.className = 'bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-500 italic';
-                box.innerHTML = 'Vorschau erscheint, sobald Text da ist.';
-                btn.disabled = true;
-                return;
-            }
-            const p = parseReplaceLessonBlock(block);
-            const row = (label, val) => `<div><span class="font-extrabold text-indigo-700">${label}:</span> ${val ? escapeHtml(jSnip(val.replace(/\s*\n\s*/g, ' · '), 220)) : '<span class="text-slate-400 italic">leer</span>'}</div>`;
-            box.className = 'bg-white border-2 border-indigo-300 rounded-xl p-2.5 text-slate-800 flex flex-col gap-1 leading-snug';
-            box.innerHTML = `<div class="font-extrabold text-slate-900">Vorschau</div>`
-                + row('Titel', p.title + (block.hasTitle ? '' : ' (bleibt)'))
-                + row('Vorbereiten', p.prep.join(' · '))
-                + row('Einstieg', p.einstieg)
-                + row('Hauptteil', p.hauptteil)
-                + row('Schluss', p.schluss)
-                + row('HA', p.homework)
-                + (p.dates && p.dates.length ? `<div class="text-amber-800">Datumszeilen werden ignoriert: die Lektion bleibt an ihrem Termin.</div>` : '');
-            btn.disabled = false;
-        }
-
-        async function formatReplaceLessonWithAi() {
-            const ta = document.getElementById('replaceLessonText');
-            const raw = ta.value.trim();
-            if (!raw) { showToast('Bitte zuerst Text einfügen oder eine Datei laden.'); return; }
-            const btn = document.getElementById('replaceLessonAiBtn');
-            const orig = btn.innerHTML;
-            btn.innerHTML = '<span>KI gliedert…</span>';
-            btn.disabled = true;
-            const prompt = `Forme den folgenden Unterrichtstext in GENAU EINE 45-Minuten-Lektion um (Sekundarstufe I, Kanton Zürich). Ignoriere Einleitungen und Dokumenttitel.
-Nutze exakt dieses Format:
-Lektion 1: [Kurzer Stundentitel]
-Vorbereiten:
-- [Drucken:/Zeigen:/Digital:/Material: …]
-Einstieg: [Falls erkennbar, sonst weglassen]
-Hauptteil: [Inhalt / Aufgaben / Material]
-Schluss: [Falls erkennbar, sonst weglassen]
-HA: [Falls Hausaufgaben erwähnt sind, sonst weglassen]
-
-Regeln für «Vorbereiten»: eine Zeile pro Punkt, mit «- » beginnen. Drucken: = Blatt und Anzahl; Zeigen: = nur projizieren; Digital: = Apps, Fragen, Medien; Material: = mitnehmen oder bereitlegen. Nenne nur Blätter und Material, die im Text vorkommen. Erfinde nichts. Nicht benötigte Zeilen weglassen; ohne Vorbereitung den ganzen Block weglassen. Behalte alle Inhalte, Seitenzahlen und Aufgabennummern.
-
-Keine Einleitung, kein Schlusswort.
-
-Text:\n${raw.slice(0, 14000)}`;
-            try {
-                ta.value = (await callGeminiUnified(prompt)).trim();
-                renderReplaceLessonPreview();
-                showToast('Text in Einstieg / Hauptteil / Schluss gegliedert. Bitte Vorschau prüfen.');
-            } catch (err) {
-                showToast('KI-Fehler: ' + err.message);
-            } finally {
-                btn.innerHTML = orig;
-                btn.disabled = false;
-                refreshIcons();
-            }
-        }
-
-        function applyReplaceLesson() {
-            if (!activeLessonKey) return;
-            const block = replaceLessonBlocks[Number(document.getElementById('replaceLessonPick').value) || 0];
-            if (!block) return;
-            const p = parseReplaceLessonBlock(block);
-            document.getElementById('editLessonTitle').value = p.title || '';
-            document.getElementById('editPhaseEinstieg').innerHTML = plainOrHtmlToEditorHtml(p.einstieg);
-            document.getElementById('editPhaseHauptteil').innerHTML = plainOrHtmlToEditorHtml(p.hauptteil);
-            document.getElementById('editPhaseSchluss').innerHTML = plainOrHtmlToEditorHtml(p.schluss);
-            document.getElementById('editLessonHomework').value = p.homework || '';
-            // «Vorbereiten» komplett ersetzen, übrige Pendenzen bleiben
-            tempLessonTodos = [
-                ...tempLessonTodos.filter(t => !t.prep),
-                ...p.prep.map((text, i) => ({ id: Date.now() + i + Math.random(), text, done: false, prep: true }))
-            ];
-            renderModalTodosList();
-            renderPrepList(true);
-            requestAnimationFrame(() => document.querySelectorAll('#lessonModal [data-autogrow]').forEach(autoGrow));
-            updateParallelPreview();
-            markChangeReason('Inhalt ersetzt');
-            if (!commitLessonModal()) return;
-            renderCalendar();
-            saveAllState();
-            if (!document.getElementById('notesViewSection').classList.contains('hidden')) renderNotesOverview();
-            closeReplaceLessonDialog();
-            showToast('Lektion komplett ersetzt und gespeichert!');
-        }
-
         function openTemplatePicker() {
             if (!activeLessonKey) return;
             document.getElementById('tplPicker')?.remove();
@@ -11446,7 +11431,7 @@ Text:\n${raw.slice(0, 14000)}`;
     </script>
 <script>
 /* Feedback: öffnet das anonyme Tally-Formular (App, Version und Gerät werden mitgegeben, keine Personendaten) */
-function openAppFeedback(){var q=new URLSearchParams({app:'sekplaner',version:'21.26',geraet:(navigator.userAgent||'').slice(0,120)});window.open('https://tally.so/r/GeR9re?'+q.toString(),'_blank','noopener');}
+function openAppFeedback(){var q=new URLSearchParams({app:'sekplaner',version:'21.27',geraet:(navigator.userAgent||'').slice(0,120)});window.open('https://tally.so/r/GeR9re?'+q.toString(),'_blank','noopener');}
 
 /* ===== Zurück-Geste (Handy): ein Schritt zurück statt App schliessen ===== */
 (function(){
