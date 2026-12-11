@@ -5950,6 +5950,22 @@ Regeln: Fortlaufend nummerieren (Lektion 2, Lektion 3 …). Die Überschriften g
                     <button type="button" onclick="copyLessonPrompt()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold">📋 KI-Prompt kopieren</button>
                 </div>
                 <div class="flex-1 min-h-0 overflow-y-auto custom-scroll px-5 py-3 flex flex-col gap-2">
+                    <div ondragover="event.preventDefault(); this.classList.add('border-indigo-600', 'bg-indigo-50');"
+                         ondragleave="this.classList.remove('border-indigo-600', 'bg-indigo-50');"
+                         ondrop="event.preventDefault(); this.classList.remove('border-indigo-600', 'bg-indigo-50'); if (event.dataTransfer.files[0]) loadLessonImportFile(event.dataTransfer.files[0]);"
+                         class="border-2 border-dashed border-slate-300 hover:border-indigo-400 bg-white rounded-xl px-3 py-2 flex flex-wrap items-center justify-center gap-2 text-center transition-colors">
+                        <span id="lessonImportFileLabel" class="font-bold text-slate-700">Datei hierher ziehen</span>
+                        <span class="text-[11px] text-slate-400 font-bold">oder</span>
+                        <button type="button" onclick="document.getElementById('lessonImportFile').click()" class="px-3 py-1 bg-white border border-indigo-300 hover:bg-indigo-50 text-indigo-800 rounded-lg font-bold">Datei auswählen</button>
+                        <span class="text-[10.5px] text-slate-500">.docx · .pdf · .txt</span>
+                        <input type="file" id="lessonImportFile" accept=".pdf,.docx,.txt,.md" class="hidden" onchange="if (this.files[0]) loadLessonImportFile(this.files[0]); this.value='';">
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="lessonImportText" class="font-extrabold text-slate-900">Text einfügen</label>
+                        <button type="button" id="lessonImportAiBtn" onclick="formatLessonImportWithAi()" title="Ungegliederten Text von der KI in Titel, Vorbereiten, Einstieg, Hauptteil, Schluss und HA ordnen lassen" class="text-[11px] font-bold text-indigo-600 hover:underline flex items-center gap-1">
+                            <i data-lucide="sparkles" class="w-3 h-3"></i><span>Mit KI gliedern</span>
+                        </button>
+                    </div>
                     <textarea id="lessonImportText" rows="8" oninput="renderLessonImport()" placeholder="Antwort der KI hier einfügen, z. B.&#10;Lektion 1: Titel&#10;Einstieg: …&#10;Hauptteil: …&#10;Schluss: …&#10;HA: …" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs"></textarea>
                     <label id="lessonImportPickRow" class="hidden font-bold text-slate-700">Mehrere Lektionen erkannt. Welche?
                         <select id="lessonImportPick" onchange="renderLessonImportParts()" class="w-full border border-slate-300 rounded-lg px-2 py-1.5"></select>
@@ -5961,10 +5977,45 @@ Regeln: Fortlaufend nummerieren (Lektion 2, Lektion 3 …). Die Überschriften g
                     <button type="button" id="lessonImportApply" onclick="applyLessonImport()" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold">Angekreuztes ersetzen</button>
                 </div></div>`;
             document.body.appendChild(el);
+            refreshIcons();
             renderLessonImport();
             document.getElementById('lessonImportText').focus();
         }
         function closeLessonImport() { document.getElementById('lessonImportOverlay')?.remove(); }
+
+        async function loadLessonImportFile(file) {
+            try {
+                document.getElementById('lessonImportText').value = await readImportFileAsText(file);
+                const label = document.getElementById('lessonImportFileLabel');
+                if (label) label.innerText = `Geladen: ${file.name}`;
+                renderLessonImport();
+            } catch (e) {
+                showToast("Datei konnte nicht gelesen werden: " + e.message);
+            }
+        }
+
+        async function formatLessonImportWithAi() {
+            const ta = document.getElementById('lessonImportText');
+            const raw = ta.value.trim();
+            if (!raw) { showToast('Bitte zuerst Text einfügen oder eine Datei laden.'); return; }
+            const btn = document.getElementById('lessonImportAiBtn');
+            const orig = btn.innerHTML;
+            btn.innerHTML = '<span>KI gliedert…</span>';
+            btn.disabled = true;
+            try {
+                const out = await callGeminiUnified(`${PROMPT_LESSON}\n\nBehalte alle Inhalte, Seitenzahlen und Aufgabennummern. Ignoriere Einleitungen und Dokumenttitel.\n\nUnterlagen:\n${raw.slice(0, 14000)}`);
+                if (!document.getElementById('lessonImportText')) return;   // Dialog inzwischen geschlossen
+                ta.value = String(out || '').replace(/^[ \t]*```.*$/gm, '').trim();
+                renderLessonImport();
+                showToast('Text gegliedert. Bitte prüfen und ankreuzen.');
+            } catch (err) {
+                showToast('KI-Fehler: ' + err.message);
+            } finally {
+                btn.innerHTML = orig;
+                btn.disabled = false;
+                refreshIcons();
+            }
+        }
 
         function renderLessonImport() {
             lessonImportList = parseSingleLessons(document.getElementById('lessonImportText').value);
@@ -6187,6 +6238,37 @@ Regeln: Fortlaufend nummerieren (Lektion 2, Lektion 3 …). Die Überschriften g
             if (files[0]) await processUploadedFile(files[0]);
         }
 
+        // Text aus Word / PDF / Excel / Text-Datei lesen (Sequenz-Import und «Lektion ersetzen»)
+        async function readImportFileAsText(file) {
+            const lowerName = file.name.toLowerCase();
+            if (lowerName.endsWith('.doc')) {
+                throw new Error("Altes Word-Format (.doc) wird nicht unterstützt – bitte in Word als .docx speichern.");
+            }
+            if (lowerName.endsWith('.docx') && window.mammoth) {
+                const res = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+                return res.value.trim();
+            }
+            if (lowerName.endsWith('.pdf') && window.pdfjsLib) {
+                pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
+                const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+                let text = "";
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const content = await page.getTextContent();
+                    // Zeilenumbrüche aus dem PDF erhalten (sonst wird eine ganze Seite zu einer Lektion)
+                    text += content.items.map(it => it.str + (it.hasEOL ? "\n" : " ")).join("") + "\n";
+                }
+                return text.trim();
+            }
+            if ((lowerName.endsWith('.xls') || lowerName.endsWith('.xlsx')) && window.XLSX) {
+                const wb = XLSX.read(await file.arrayBuffer());
+                // raw:false → Zeiten als «08:20» statt als Excel-Zahl (0.347…)
+                const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false });
+                return rows.filter(r => r && r.length > 0).map(r => r.join(' | ')).join('\n');
+            }
+            return await file.text();
+        }
+
         async function processUploadedFile(file) {
             const textarea = document.getElementById('universalRawTextarea');
             const dropLabel = document.getElementById('dropZoneLabel');
@@ -6196,32 +6278,8 @@ Regeln: Fortlaufend nummerieren (Lektion 2, Lektion 3 …). Die Überschriften g
             if (currentImportCategory === 'chalk') { await importChalkPdfFile(file); return; }
             try {
                 const lowerName = file.name.toLowerCase();
-                if (lowerName.endsWith('.doc')) {
-                    throw new Error("Altes Word-Format (.doc) wird nicht unterstützt – bitte in Word als .docx speichern.");
-                }
                 importEdits = {};
-                if (lowerName.endsWith('.docx') && window.mammoth) {
-                    const res = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
-                    textarea.value = res.value.trim();
-                } else if (lowerName.endsWith('.pdf') && window.pdfjsLib) {
-                    pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
-                    const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
-                    let text = "";
-                    for (let i = 1; i <= pdf.numPages; i++) {
-                        const page = await pdf.getPage(i);
-                        const content = await page.getTextContent();
-                        // Zeilenumbrüche aus dem PDF erhalten (sonst wird eine ganze Seite zu einer Lektion)
-                        text += content.items.map(it => it.str + (it.hasEOL ? "\n" : " ")).join("") + "\n";
-                    }
-                    textarea.value = text.trim();
-                } else if ((lowerName.endsWith('.xls') || lowerName.endsWith('.xlsx')) && window.XLSX) {
-                    const wb = XLSX.read(await file.arrayBuffer());
-                    // raw:false → Zeiten als «08:20» statt als Excel-Zahl (0.347…)
-                    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false });
-                    textarea.value = rows.filter(r => r && r.length > 0).map(r => r.join(' | ')).join('\n');
-                } else {
-                    textarea.value = await file.text();
-                }
+                textarea.value = await readImportFileAsText(file);
 
                 document.getElementById('seqFileStartOffset').value = "0";
                 if (currentImportCategory === 'sequence') {
@@ -11373,7 +11431,7 @@ ${listing}`;
     </script>
 <script>
 /* Feedback: öffnet das anonyme Tally-Formular (App, Version und Gerät werden mitgegeben, keine Personendaten) */
-function openAppFeedback(){var q=new URLSearchParams({app:'sekplaner',version:'21.26',geraet:(navigator.userAgent||'').slice(0,120)});window.open('https://tally.so/r/GeR9re?'+q.toString(),'_blank','noopener');}
+function openAppFeedback(){var q=new URLSearchParams({app:'sekplaner',version:'21.27',geraet:(navigator.userAgent||'').slice(0,120)});window.open('https://tally.so/r/GeR9re?'+q.toString(),'_blank','noopener');}
 
 /* ===== Zurück-Geste (Handy): ein Schritt zurück statt App schliessen ===== */
 (function(){

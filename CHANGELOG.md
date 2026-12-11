@@ -1,5 +1,9 @@
 # Änderungen
 
+## Version 21.27 – 11.12.2026
+- «📥 Inhalt importieren» in der Lektion: Du kannst jetzt auch eine **Datei** (Word, PDF, Text) hineinziehen oder auswählen, statt Text einzufügen.
+- Neu im gleichen Dialog: **«Mit KI gliedern»** ordnet ungegliederten Text in Titel, Vorbereiten, Einstieg, Hauptteil, Schluss und HA. Danach wie gewohnt ankreuzen und ersetzen.
+
 ## Version 21.26 – 11.12.2026
 - Neu: In jeder Lektion oben **«📥 Inhalt importieren»**. Text einfügen, pro Teil (Titel, Vorbereiten, Einstieg, Hauptteil, Schluss, HA) ankreuzen, was ersetzt wird; standardmässig alles. Was im Text fehlt, bleibt unverändert. Pendenzen, Dateien und Links bleiben. Gespeichert wird mit «Speichern».
 - Neu: **«📋 KI-Prompt kopieren»** in der Lektion (eine Lektion) und oben im Sequenz-Import (Sequenz und eine Lektion).
