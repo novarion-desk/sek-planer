@@ -125,7 +125,10 @@
     { a: 'Import', t: '4. Chalk-Planboard', s: '#impTypeBtn_chalk', x: 'Liest einen Wochenexport aus Chalk-Planboard (PDF) ein.' },
     { a: 'Import', t: 'Dateien auswählen', s: '[onclick*="universalFileInput"]', x: 'Wähle die Datei von diesem Gerät.' },
     { a: 'Import', t: 'Mit KI in Lektionen gliedern', s: '#formatSeqAiBtn', x: 'Die KI gliedert eingefügten Text in einzelne Lektionen. Du prüfst die Zuordnung, bevor etwas übernommen wird.' },
-    { a: 'Import', t: 'Prompt für NotebookLM / Gemini kopieren', s: '[onclick*="copyNotebookPrompt"]', x: 'Kopiert einen fertigen Auftrag, den du in NotebookLM oder Gemini einfügen kannst, um deine Unterlagen passend aufzubereiten.' },
+    { a: 'Import', t: 'KI-Prompt: Sequenz', s: '[onclick*="copyNotebookPrompt"]', x: 'Kopiert einen fertigen Auftrag für deine KI, damit sie eine ganze Sequenz im passenden Format liefert.' },
+    { a: 'Import', t: 'KI-Prompt: Eine Lektion', s: '#importPromptSingleBtn', x: 'Kopiert denselben Auftrag für genau eine Lektion.' },
+    { a: 'Lektion', t: 'Inhalt importieren', s: '[onclick*="openLessonImport"]', x: 'Text der KI einfügen und pro Teil ankreuzen, was ersetzt werden soll (standardmässig alles). Mit «Speichern» übernehmen.' },
+    { a: 'Lektion', t: 'KI-Prompt kopieren', s: '#lessonPromptBtn', x: 'Kopiert einen fertigen Auftrag für deine KI, damit sie genau eine Lektion im passenden Format liefert.' },
     { a: 'Import', t: 'Ausgewählte Zuordnung übernehmen', s: '[onclick*="applyUniversalImportSelection"]', x: 'Übernimmt die angewählten Einträge in deinen Planer.' },
 
     // ---------- Einstellungen & Backup ----------

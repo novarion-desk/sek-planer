@@ -1,5 +1,10 @@
 # Änderungen
 
+## Version 21.26 – 11.12.2026
+- Neu: In jeder Lektion oben **«📥 Inhalt importieren»**. Text einfügen, pro Teil (Titel, Vorbereiten, Einstieg, Hauptteil, Schluss, HA) ankreuzen, was ersetzt wird; standardmässig alles. Was im Text fehlt, bleibt unverändert. Pendenzen, Dateien und Links bleiben. Gespeichert wird mit «Speichern».
+- Neu: **«📋 KI-Prompt kopieren»** in der Lektion (eine Lektion) und oben im Sequenz-Import (Sequenz und eine Lektion).
+- Import: Codeblock-Zeichen aus KI-Antworten werden ignoriert.
+
 ## Version 21.25 – 02.12.2026
 - Prüfungen-Ansicht: Neben **«Alle»** gibt es jetzt **«Keine»** für Fächer und Klassen. Damit wählst du zuerst alles ab und hakst dann nur das Gewünschte an. Die Filter funktionieren jetzt auch in der Demo.
 

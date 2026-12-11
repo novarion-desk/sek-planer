@@ -635,6 +635,10 @@
 
             <!-- Scrollbarer Mittelteil -->
             <div id="lessonModalScrollBody" class="flex-1 min-h-0 p-3.5 sm:p-5 overflow-y-auto overscroll-contain custom-scroll flex flex-col gap-4 text-xs">
+                <div id="lessonImportBar" class="flex flex-wrap items-center gap-2 shrink-0">
+                    <button type="button" onclick="openLessonImport()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold">📥 Inhalt importieren</button>
+                    <button type="button" id="lessonPromptBtn" onclick="copyLessonPrompt()" class="px-3 py-1.5 bg-white border border-indigo-200 hover:bg-indigo-50 text-indigo-900 rounded-lg font-bold">📋 KI-Prompt kopieren</button>
+                </div>
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-stretch">
                     <div class="sm:col-span-8 bg-sky-100/80 border border-sky-300 rounded-xl p-2.5 flex flex-col gap-1">
                         <label class="font-extrabold text-sky-950 flex items-center gap-1.5 text-[11px]">
@@ -1105,6 +1109,11 @@
             </div>
 
             <div class="flex-1 min-h-0 p-4 md:p-5 overflow-y-auto overscroll-contain custom-scroll flex flex-col gap-4">
+                <div id="importPromptBar" class="flex flex-wrap items-center gap-2 bg-indigo-50/70 border border-indigo-200 rounded-xl p-2.5">
+                    <span class="font-extrabold text-indigo-950">KI-Prompt kopieren:</span>
+                    <button type="button" onclick="copyNotebookPrompt()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold">📋 Sequenz</button>
+                    <button type="button" id="importPromptSingleBtn" onclick="copyLessonPrompt()" class="px-3 py-1.5 bg-white border border-indigo-200 hover:bg-indigo-50 text-indigo-900 rounded-lg font-bold">📋 Eine Lektion</button>
+                </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                     <button type="button" id="impTypeBtn_sequence" onclick="setImportCategory('sequence')" class="p-3 rounded-xl border-2 border-indigo-600 bg-indigo-50/70 text-left flex flex-col gap-1 transition-all">
                         <span class="font-extrabold text-indigo-950 text-xs">1. Lektionenablauf / Sequenz</span>
@@ -1181,9 +1190,6 @@ HA: ...</pre>
                                 <div>• <strong>Vorbereiten</strong> ist freiwillig und steht zwischen Titel und Einstieg. Jede Zeile mit «-» wird eine Checkbox.</div>
                                 <div>• <strong>Drucken:</strong> Blatt und Anzahl · <strong>Zeigen:</strong> nur projizieren · <strong>Digital:</strong> Apps, Fragen, Medien · <strong>Material:</strong> mitnehmen oder bereitlegen (auch schon verteilte Blätter)</div>
                                 <div>• Nicht benötigte Zeilen weglassen.</div>
-                                <button type="button" onclick="copyNotebookPrompt()" class="self-start px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded font-bold text-[10.5px]">
-                                    📋 Prompt für NotebookLM / Gemini kopieren
-                                </button>
                             </div>
                         </details>
 
@@ -1593,6 +1599,7 @@ HA: ...</pre>
         document.addEventListener('keydown', (e) => {
             if (e.key !== 'Escape') return;
             if (!document.getElementById('filePreviewModal').classList.contains('hidden')) { closeFilePreview(); return; }
+            if (document.getElementById('lessonImportOverlay')) { closeLessonImport(); return; }
             const closers = { quickNoteModal: () => closeQuickNoteModal(), lessonModal: () => closeLessonModal(),
                 universalImportModal: () => closeUniversalImportModal(), scheduleEditorModal: () => closeScheduleEditorModal(),
                 settingsModal: () => closeSettingsModal(), searchModal: () => closeSearchModal(), versionsModal: () => closeVersionsModal(),
@@ -5867,26 +5874,145 @@ Text:
         // =========================================================================
         // 8. UNIVERSELLER DATEI- & SEQUENZ-IMPORT
         // =========================================================================
-        function copyNotebookPrompt() {
-            const promptText = `Erstelle aus diesen Unterlagen einen Lektionenablauf für die Sekundarstufe I (Kanton Zürich, Niveau A, 45 Minuten pro Lektion).
-WICHTIG: Schreibe KEINE Einleitung und KEINE Tabelle, sondern beginne direkt mit «Lektion 1:». Nutze für jede Lektion exakt dieses Format und trenne die Lektionen durch genau eine Leerzeile:
-
-Lektion 1: [Kurzer Stundentitel]
-Vorbereiten:
+        const PROMPT_FORMAT = `Lektion 1: [kurzer Titel]
+@DATUM@Vorbereiten:
 - Drucken: [Blatt und Anzahl]
-- Zeigen: [nur projizieren]
+- Zeigen: [was nur projiziert wird]
 - Digital: [Apps, Fragen, Medien]
 - Material: [mitnehmen oder bereitlegen]
-Einstieg: [Aktivierender Einstieg, ca. 5-10 Min]
-Hauptteil: [Erarbeitung, Aufgaben, Sozialform, Material]
-Schluss: [Sicherung / Ausblick, ca. 5 Min]
-HA: [Hausaufgabe auf nächste Stunde]
+Einstieg: [ca. 5–10 Min.]
+Hauptteil: [Aufgaben, Sozialform, Material]
+Schluss: [Sicherung/Ausblick, ca. 5 Min.]
+HA: [Hausaufgabe in einer Zeile]`;
+        const PROMPT_LESSON = `Erstelle aus meinen Angaben und Unterlagen GENAU EINE Lektion (45 Minuten, Sekundarstufe I, Kanton Zürich, Niveau A, falls ich nichts anderes schreibe).
 
-Regeln für «Vorbereiten»: eine Zeile pro Punkt, mit «- » beginnen. Drucken: = Blatt und Anzahl; Zeigen: = nur projizieren; Digital: = Apps, Fragen, Medien; Material: = mitnehmen oder bereitlegen (auch schon verteilte Blätter). Nenne nur Blätter und Material, die in den Unterlagen vorkommen. Erfinde nichts. Nicht benötigte Zeilen weglassen; ohne Vorbereitung den ganzen Block weglassen.
+Gib nur die Lektion in einem Codeblock aus, ohne Einleitung, Tabelle oder Markdown, exakt so:
 
-Regel für Daten: Nur wenn in den Unterlagen für eine Lektion ein Datum steht, direkt unter den Titel eine eigene Zeile setzen: «Datum: 4.1.2027» (für alle Klassen) oder je Klasse «Datum 2Aa: 4.1.2027». Erfinde keine Daten und keine Klassennamen.`;
-            navigator.clipboard?.writeText(promptText);
-            showToast("Format-Prompt für NotebookLM / Gemini kopiert!");
+${PROMPT_FORMAT.replace('@DATUM@', '')}
+
+Regeln: Die Überschriften genau so schreiben. Einstieg, Hauptteil und Schluss dürfen mehrere Zeilen haben, Aufzählungen mit «- ». Nicht Benötigtes weglassen. Keine Blätter oder Materialien erfinden.`;
+        const PROMPT_SEQUENCE = `Erstelle aus meinen Angaben und Unterlagen eine Lektionssequenz (je 45 Minuten, Sekundarstufe I, Kanton Zürich, Niveau A, falls ich nichts anderes schreibe). Fehlt die Anzahl Lektionen, frage zuerst danach.
+
+Gib nur die Sequenz in einem Codeblock aus, ohne Einleitung, Tabelle oder Markdown. Jede Lektion exakt so, dazwischen eine Leerzeile:
+
+${PROMPT_FORMAT.replace('@DATUM@', 'Datum: [nur falls bekannt, z. B. 4.1.2027]\n')}
+
+Regeln: Fortlaufend nummerieren (Lektion 2, Lektion 3 …). Die Überschriften genau so schreiben. Einstieg, Hauptteil und Schluss dürfen mehrere Zeilen haben, Aufzählungen mit «- ». Nicht Benötigtes weglassen. Keine Daten, Klassen, Blätter oder Materialien erfinden. Daten je Klasse nur, wenn ich sie nenne: «Datum 2Aa: 4.1.2027».`;
+
+        async function copyPromptText(text, label) {
+            let ok = false;
+            try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
+                const ta = document.createElement('textarea');
+                ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+                document.body.appendChild(ta); ta.select();
+                try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+                ta.remove();
+            }
+            if (ok) showToast(`Prompt «${label}» kopiert. Jetzt in deine KI einfügen.`);
+            else window.prompt('Kopieren hat nicht geklappt. Bitte den Text selbst kopieren:', text);
+        }
+        function copyNotebookPrompt() { copyPromptText(PROMPT_SEQUENCE, 'Sequenz'); }
+        function copyLessonPrompt() { copyPromptText(PROMPT_LESSON, 'Eine Lektion'); }
+
+        // ---------- Inhalt in EINE Lektion importieren ----------
+        const LESSON_IMPORT_PARTS = [['title', 'Titel'], ['prep', 'Vorbereiten'], ['einstieg', 'Einstieg'], ['hauptteil', 'Hauptteil'], ['schluss', 'Schluss'], ['homework', 'HA']];
+        let lessonImportList = [];
+
+        function parseSingleLessons(raw) {
+            const text = String(raw || '').replace(/^[ \t]*```.*$/gm, '').trim();
+            if (!text) return [];
+            const head = /(?:^|\n)[\s*#>_]*Lektion\s+\d+\b/i;
+            const first = text.search(head);
+            const blocks = first >= 0
+                ? text.slice(first).trim().split(/(?=\n[\s*#>_]*Lektion\s+\d+\b)/i).map(b => b.trim()).filter(Boolean)
+                : [text];
+            return blocks.map(block => {
+                const firstLine = block.split('\n')[0].replace(/^[\s*#>_]+/, '').replace(/\*\*/g, '').trim();
+                const noTitle = /^(Vorbereiten|Einstieg|Hauptteil|Schluss|HA|Hausaufgaben?|Datum[^:]*)\s*:/i.test(firstLine) || /^Lektion\s+\d+\s*[:.\-–]?$/i.test(firstLine);
+                const body = noTitle && !/^Lektion/i.test(firstLine) ? 'Lektion 1: x\n' + block : block;
+                const p = parseLessonBlockStructure(body);
+                if (noTitle) { if (p.hauptteil === p.title) p.hauptteil = ''; p.title = ''; }
+                // Ohne jede Überschrift setzt die Zerlegung den Titel auch als Hauptteil ein: hier nicht doppeln
+                else if (p.hauptteil === p.title && !/(^|\n)[\s*#>_]*Hauptteil\s*:/i.test(block)) p.hauptteil = '';
+                return p;
+            });
+        }
+
+        function openLessonImport() {
+            if (!activeLessonKey) return;
+            closeLessonImport();
+            const el = document.createElement('div');
+            el.id = 'lessonImportOverlay';
+            el.className = 'fixed inset-0 z-[85] bg-slate-900/60 flex items-center justify-center p-3';
+            el.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Inhalt importieren" class="bg-white rounded-2xl shadow-2xl w-full max-w-lg flex flex-col text-xs" style="max-height:90vh">
+                <div class="px-5 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <div class="text-base font-extrabold text-slate-900">📥 Inhalt importieren</div>
+                    <button type="button" onclick="copyLessonPrompt()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold">📋 KI-Prompt kopieren</button>
+                </div>
+                <div class="flex-1 min-h-0 overflow-y-auto custom-scroll px-5 py-3 flex flex-col gap-2">
+                    <textarea id="lessonImportText" rows="8" oninput="renderLessonImport()" placeholder="Antwort der KI hier einfügen, z. B.&#10;Lektion 1: Titel&#10;Einstieg: …&#10;Hauptteil: …&#10;Schluss: …&#10;HA: …" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs"></textarea>
+                    <label id="lessonImportPickRow" class="hidden font-bold text-slate-700">Mehrere Lektionen erkannt. Welche?
+                        <select id="lessonImportPick" onchange="renderLessonImportParts()" class="w-full border border-slate-300 rounded-lg px-2 py-1.5"></select>
+                    </label>
+                    <div id="lessonImportParts" class="flex flex-col gap-1.5"></div>
+                </div>
+                <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap justify-end gap-2 rounded-b-2xl">
+                    <button type="button" onclick="closeLessonImport()" class="px-3.5 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-lg font-bold">Abbrechen</button>
+                    <button type="button" id="lessonImportApply" onclick="applyLessonImport()" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold">Angekreuztes ersetzen</button>
+                </div></div>`;
+            document.body.appendChild(el);
+            renderLessonImport();
+            document.getElementById('lessonImportText').focus();
+        }
+        function closeLessonImport() { document.getElementById('lessonImportOverlay')?.remove(); }
+
+        function renderLessonImport() {
+            lessonImportList = parseSingleLessons(document.getElementById('lessonImportText').value);
+            const pick = document.getElementById('lessonImportPick');
+            const old = Number(pick.value) || 0;
+            pick.innerHTML = lessonImportList.map((p, i) => `<option value="${i}">${i + 1}. ${escapeHtml(p.title || '(ohne Titel)')}</option>`).join('');
+            pick.value = String(old < lessonImportList.length ? old : 0);
+            document.getElementById('lessonImportPickRow').classList.toggle('hidden', lessonImportList.length < 2);
+            renderLessonImportParts();
+        }
+        function renderLessonImportParts() {
+            const p = lessonImportList[Number(document.getElementById('lessonImportPick').value) || 0];
+            const box = document.getElementById('lessonImportParts');
+            box.innerHTML = !p ? '' : LESSON_IMPORT_PARTS.map(([key, label]) => {
+                const value = key === 'prep' ? p.prep.map(x => '• ' + x).join('\n') : p[key];
+                return `<label class="flex items-start gap-2 border border-slate-200 rounded-lg px-2.5 py-1.5 ${value ? 'bg-white cursor-pointer' : 'bg-slate-50'}">
+                    <input type="checkbox" data-import-part="${key}" ${value ? 'checked' : 'disabled'} onchange="updateLessonImportButton()" class="w-4 h-4 shrink-0">
+                    <span class="flex-1 min-w-0"><span class="font-extrabold text-slate-900">${label}</span>
+                    <span class="block ${value ? 'text-slate-700' : 'text-slate-400'}" style="white-space:pre-wrap;overflow-wrap:anywhere">${value ? escapeHtml(value) : 'nicht im Text – bleibt unverändert'}</span></span></label>`;
+            }).join('');
+            updateLessonImportButton();
+        }
+        function updateLessonImportButton() {
+            const btn = document.getElementById('lessonImportApply');
+            const any = !!document.querySelector('#lessonImportParts [data-import-part]:checked');
+            btn.disabled = !any;
+            btn.style.opacity = any ? '1' : '.5';
+        }
+        function applyLessonImport() {
+            const p = lessonImportList[Number(document.getElementById('lessonImportPick').value) || 0];
+            if (!p) return;
+            const on = new Set([...document.querySelectorAll('#lessonImportParts [data-import-part]:checked')].map(c => c.dataset.importPart));
+            if (!on.size) return;
+            if (on.has('title')) document.getElementById('editLessonTitle').value = p.title;
+            if (on.has('einstieg')) document.getElementById('editPhaseEinstieg').innerHTML = plainOrHtmlToEditorHtml(p.einstieg);
+            if (on.has('hauptteil')) document.getElementById('editPhaseHauptteil').innerHTML = plainOrHtmlToEditorHtml(p.hauptteil);
+            if (on.has('schluss')) document.getElementById('editPhaseSchluss').innerHTML = plainOrHtmlToEditorHtml(p.schluss);
+            if (on.has('homework')) document.getElementById('editLessonHomework').value = p.homework;
+            if (on.has('prep')) {
+                const before = tempLessonTodos.filter(t => t.prep);
+                const fresh = p.prep.map((text, i) => ({ id: Date.now() + i + Math.random(), text, done: before.some(t => t.done && t.text.trim().toLowerCase() === text.trim().toLowerCase()), prep: true }));
+                tempLessonTodos = [...tempLessonTodos.filter(t => !t.prep), ...fresh];   // Pendenzen bleiben
+                renderPrepList(true);
+            }
+            closeLessonImport();
+            requestAnimationFrame(() => document.querySelectorAll('#lessonModal [data-autogrow]').forEach(autoGrow));
+            updateParallelPreview();
+            showToast('Importiert. Mit «Speichern» übernehmen.');
         }
 
         function openUniversalImportModal() {
@@ -5977,6 +6103,7 @@ Regel für Daten: Nur wenn in den Unterlagen für eine Lektion ein Datum steht, 
             document.getElementById('importOptionsHolidays').classList.toggle('hidden', cat !== 'holidays');
             document.getElementById('importOptionsChalk').classList.toggle('hidden', cat !== 'chalk');
             document.getElementById('formatSeqAiBtn').classList.toggle('hidden', cat !== 'sequence');
+            document.getElementById('importPromptBar').classList.toggle('hidden', cat !== 'sequence');
             rebuildUniversalPreview();
         }
 
@@ -6279,6 +6406,7 @@ Text:\n${raw.slice(0, 12000)}`;
 
         function extractLessonBlocksFromText(rawText) {
             // erlaubt auch Markdown wie «**Lektion 1:**» oder «### Lektion 1»
+            rawText = rawText.replace(/^[ \t]*```.*$/gm, '');
             const firstLessonMatch = rawText.match(/(?:^|\n)[\s*#>_]*(Lektion\s+1\b)/i);
             if (firstLessonMatch && typeof firstLessonMatch.index === 'number') {
                 const headerIntro = rawText.slice(0, firstLessonMatch.index).trim();
@@ -6358,7 +6486,7 @@ Text:\n${raw.slice(0, 12000)}`;
         }
 
         function parseLessonBlockStructure(blockText) {
-            const lines = blockText.split('\n').map(l => l.trim()).filter(Boolean);
+            const lines = blockText.split('\n').map(l => l.trim()).filter(l => l && !/^```/.test(l));
             // Markdown-Zeichen nur für die Erkennung der Überschriften entfernen
             const plain = (l) => l.replace(/^[\s*#>_]+/, '').replace(/\*\*/g, '').replace(/__/g, '').trim();
             const rawFirstLine = plain(lines[0] || "");
@@ -11245,7 +11373,7 @@ ${listing}`;
     </script>
 <script>
 /* Feedback: öffnet das anonyme Tally-Formular (App, Version und Gerät werden mitgegeben, keine Personendaten) */
-function openAppFeedback(){var q=new URLSearchParams({app:'sekplaner',version:'21.25',geraet:(navigator.userAgent||'').slice(0,120)});window.open('https://tally.so/r/GeR9re?'+q.toString(),'_blank','noopener');}
+function openAppFeedback(){var q=new URLSearchParams({app:'sekplaner',version:'21.26',geraet:(navigator.userAgent||'').slice(0,120)});window.open('https://tally.so/r/GeR9re?'+q.toString(),'_blank','noopener');}
 
 /* ===== Zurück-Geste (Handy): ein Schritt zurück statt App schliessen ===== */
 (function(){
