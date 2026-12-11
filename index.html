@@ -673,6 +673,10 @@
                     <span class="font-bold text-slate-600">📋 Vorlagen:</span>
                     <button type="button" onclick="openTemplatePicker()" class="px-2.5 py-1 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg font-bold text-slate-800">Vorlage einfügen</button>
                     <button type="button" onclick="saveLessonAsTemplate()" class="px-2.5 py-1 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg font-bold text-slate-800">Diese Lektion als Vorlage speichern</button>
+                    <button type="button" id="replaceLessonBtn" onclick="openReplaceLessonDialog()" title="Text oder Datei einfügen (z. B. aus NotebookLM / Gemini) und damit nur diese eine Lektion komplett neu befüllen" class="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold flex items-center gap-1">
+                        <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
+                        <span>Inhalt komplett ersetzen</span>
+                    </button>
                 </div>
 
                 <!-- VORBEREITEN -->
@@ -6060,6 +6064,37 @@ Regel für Daten: Nur wenn in den Unterlagen für eine Lektion ein Datum steht, 
             if (files[0]) await processUploadedFile(files[0]);
         }
 
+        // Text aus Word / PDF / Excel / Text-Datei lesen (Sequenz-Import und «Lektion ersetzen»)
+        async function readImportFileAsText(file) {
+            const lowerName = file.name.toLowerCase();
+            if (lowerName.endsWith('.doc')) {
+                throw new Error("Altes Word-Format (.doc) wird nicht unterstützt – bitte in Word als .docx speichern.");
+            }
+            if (lowerName.endsWith('.docx') && window.mammoth) {
+                const res = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+                return res.value.trim();
+            }
+            if (lowerName.endsWith('.pdf') && window.pdfjsLib) {
+                pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
+                const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+                let text = "";
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const content = await page.getTextContent();
+                    // Zeilenumbrüche aus dem PDF erhalten (sonst wird eine ganze Seite zu einer Lektion)
+                    text += content.items.map(it => it.str + (it.hasEOL ? "\n" : " ")).join("") + "\n";
+                }
+                return text.trim();
+            }
+            if ((lowerName.endsWith('.xls') || lowerName.endsWith('.xlsx')) && window.XLSX) {
+                const wb = XLSX.read(await file.arrayBuffer());
+                // raw:false → Zeiten als «08:20» statt als Excel-Zahl (0.347…)
+                const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false });
+                return rows.filter(r => r && r.length > 0).map(r => r.join(' | ')).join('\n');
+            }
+            return await file.text();
+        }
+
         async function processUploadedFile(file) {
             const textarea = document.getElementById('universalRawTextarea');
             const dropLabel = document.getElementById('dropZoneLabel');
@@ -6069,32 +6104,8 @@ Regel für Daten: Nur wenn in den Unterlagen für eine Lektion ein Datum steht, 
             if (currentImportCategory === 'chalk') { await importChalkPdfFile(file); return; }
             try {
                 const lowerName = file.name.toLowerCase();
-                if (lowerName.endsWith('.doc')) {
-                    throw new Error("Altes Word-Format (.doc) wird nicht unterstützt – bitte in Word als .docx speichern.");
-                }
                 importEdits = {};
-                if (lowerName.endsWith('.docx') && window.mammoth) {
-                    const res = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
-                    textarea.value = res.value.trim();
-                } else if (lowerName.endsWith('.pdf') && window.pdfjsLib) {
-                    pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
-                    const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
-                    let text = "";
-                    for (let i = 1; i <= pdf.numPages; i++) {
-                        const page = await pdf.getPage(i);
-                        const content = await page.getTextContent();
-                        // Zeilenumbrüche aus dem PDF erhalten (sonst wird eine ganze Seite zu einer Lektion)
-                        text += content.items.map(it => it.str + (it.hasEOL ? "\n" : " ")).join("") + "\n";
-                    }
-                    textarea.value = text.trim();
-                } else if ((lowerName.endsWith('.xls') || lowerName.endsWith('.xlsx')) && window.XLSX) {
-                    const wb = XLSX.read(await file.arrayBuffer());
-                    // raw:false → Zeiten als «08:20» statt als Excel-Zahl (0.347…)
-                    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false });
-                    textarea.value = rows.filter(r => r && r.length > 0).map(r => r.join(' | ')).join('\n');
-                } else {
-                    textarea.value = await file.text();
-                }
+                textarea.value = await readImportFileAsText(file);
 
                 document.getElementById('seqFileStartOffset').value = "0";
                 if (currentImportCategory === 'sequence') {
@@ -10947,6 +10958,196 @@ ${listing}`;
             persistTemplates();
             showToast(`Vorlage «${name}» gespeichert.`);
         }
+        // ---------- Einzelne Lektion komplett ersetzen (Text / Datei, ohne Sequenz-Import) ----------
+        // Ersetzt Titel (falls im Text), Einstieg, Hauptteil, Schluss, HA und «Vorbereiten».
+        // Bleiben: Datum/Slot, Unit, Gefäss, Prüfung, Dateien, Sprachmemos, Pendenzen, «HA auf heute».
+        let replaceLessonBlocks = [];
+        function openReplaceLessonDialog() {
+            if (!activeLessonKey) return;
+            document.getElementById('replaceLessonDlg')?.remove();
+            const el = document.createElement('div');
+            el.id = 'replaceLessonDlg';
+            el.className = 'fixed inset-0 z-[85] bg-slate-900/60 flex items-center justify-center p-3';
+            el.innerHTML = `<div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92dvh] flex flex-col text-xs">
+                <div class="px-5 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+                    <div class="text-base font-extrabold text-slate-900">Diese Lektion komplett ersetzen</div>
+                    <button type="button" onclick="closeReplaceLessonDialog()" class="text-slate-400 hover:text-slate-700 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <div class="flex-1 min-h-0 overflow-y-auto custom-scroll px-5 py-3 flex flex-col gap-3">
+                    <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-2.5 text-amber-900 leading-snug">
+                        Ersetzt <strong>Einstieg, Hauptteil, Schluss, HA und Vorbereiten</strong> dieser Lektion. Der Titel wird nur ersetzt, wenn der Text mit «Lektion …: Titel» beginnt.
+                        Datum, Unit, Gefäss, Prüfung, Dateien, Pendenzen und «HA auf heute» bleiben. Die alte Fassung findest du unter «Frühere Versionen».
+                    </div>
+                    <div id="replaceLessonDrop"
+                         ondragover="event.preventDefault(); this.classList.add('border-indigo-600', 'bg-indigo-50');"
+                         ondragleave="this.classList.remove('border-indigo-600', 'bg-indigo-50');"
+                         ondrop="event.preventDefault(); this.classList.remove('border-indigo-600', 'bg-indigo-50'); if (event.dataTransfer.files[0]) loadReplaceLessonFile(event.dataTransfer.files[0]);"
+                         class="border-2 border-dashed border-slate-300 hover:border-indigo-400 bg-white rounded-xl p-3 flex flex-wrap items-center justify-center gap-2.5 text-center transition-colors">
+                        <span id="replaceLessonDropLabel" class="font-bold text-slate-700">Datei hierher ziehen</span>
+                        <span class="text-[11px] text-slate-400 font-bold">oder</span>
+                        <button type="button" onclick="document.getElementById('replaceLessonFileInput').click()" class="px-3 py-1.5 bg-white border border-indigo-300 hover:bg-indigo-50 text-indigo-800 rounded-lg font-bold">Datei auswählen</button>
+                        <span class="text-[10.5px] text-slate-500">.docx · .pdf · .txt</span>
+                        <input type="file" id="replaceLessonFileInput" accept=".pdf,.docx,.txt,.md" class="hidden" onchange="if (this.files[0]) loadReplaceLessonFile(this.files[0]); this.value='';">
+                    </div>
+                    <div class="flex flex-col gap-1.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label for="replaceLessonText" class="font-extrabold text-slate-900 text-[13px]">Text einfügen</label>
+                            <button type="button" id="replaceLessonAiBtn" onclick="formatReplaceLessonWithAi()" class="text-[11px] font-bold text-indigo-600 hover:underline flex items-center gap-1">
+                                <i data-lucide="sparkles" class="w-3 h-3"></i><span>Mit KI gliedern</span>
+                            </button>
+                        </div>
+                        <textarea id="replaceLessonText" rows="10" oninput="renderReplaceLessonPreview()" placeholder="z. B.&#10;&#10;Lektion 1: Stundentitel&#10;Vorbereiten:&#10;- Drucken: Blatt 1 (1× pro SuS)&#10;Einstieg: …&#10;Hauptteil: …&#10;Schluss: …&#10;HA: …&#10;&#10;Ohne Überschriften kommt alles in den Hauptteil." class="w-full resize-y bg-slate-50/60 border border-slate-200 rounded-lg p-2.5 text-xs text-slate-800 leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                    </div>
+                    <div id="replaceLessonPickRow" class="hidden flex items-center gap-2">
+                        <label for="replaceLessonPick" class="font-bold text-indigo-900">Im Text stehen mehrere Lektionen. Übernehmen:</label>
+                        <select id="replaceLessonPick" onchange="renderReplaceLessonPreview(true)" class="bg-white border border-indigo-200 rounded-lg px-2 py-1.5 font-bold text-indigo-950"></select>
+                    </div>
+                    <div id="replaceLessonPreview" class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-500 italic">Vorschau erscheint, sobald Text da ist.</div>
+                </div>
+                <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap justify-end gap-2 rounded-b-2xl">
+                    <button type="button" onclick="closeReplaceLessonDialog()" class="px-3.5 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-lg font-bold">Abbrechen</button>
+                    <button type="button" id="replaceLessonApplyBtn" onclick="applyReplaceLesson()" disabled class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold disabled:opacity-50">Lektion ersetzen &amp; speichern</button>
+                </div></div>`;
+            document.body.appendChild(el);
+            replaceLessonBlocks = [];
+            refreshIcons();
+            document.getElementById('replaceLessonText').focus();
+        }
+        function closeReplaceLessonDialog() { document.getElementById('replaceLessonDlg')?.remove(); }
+
+        async function loadReplaceLessonFile(file) {
+            const label = document.getElementById('replaceLessonDropLabel');
+            try {
+                const text = await readImportFileAsText(file);
+                document.getElementById('replaceLessonText').value = text;
+                if (label) label.innerText = `Geladen: ${file.name}`;
+                renderReplaceLessonPreview();
+            } catch (e) {
+                showToast("Datei konnte nicht gelesen werden: " + e.message);
+            }
+        }
+
+        // Text → Lektionsblöcke. Ohne «Lektion …»-Zeile ist der ganze Text EINE Lektion
+        // (anders als beim Sequenz-Import, der dann an Leerzeilen trennt).
+        function splitReplaceLessonText(raw) {
+            const text = String(raw || '').replace(/\r\n?/g, '\n').trim();
+            if (!text) return [];
+            const first = text.match(/(?:^|\n)[\s*#>_]*Lektion\s+\d+\b/i);
+            if (!first) return [{ text, hasTitle: false }];
+            return text.slice(first.index).trim().split(/(?=\n[\s*#>_]*Lektion\s+\d+\b)/i)
+                .map(b => b.trim()).filter(Boolean).map(b => ({ text: b, hasTitle: true }));
+        }
+
+        function parseReplaceLessonBlock(block) {
+            const currentTitle = document.getElementById('editLessonTitle').value.trim();
+            const src = block.hasTitle ? block.text : `Lektion 1: ${currentTitle || '-'}\n${block.text}`;
+            const parsed = parseLessonBlockStructure(src);
+            const hasBody = src.split('\n').slice(1).some(l => l.trim());
+            if (!hasBody) parsed.hauptteil = '';
+            if (!block.hasTitle) parsed.title = currentTitle;
+            return parsed;
+        }
+
+        function renderReplaceLessonPreview(keepPick) {
+            const raw = document.getElementById('replaceLessonText').value;
+            replaceLessonBlocks = splitReplaceLessonText(raw);
+            const pickRow = document.getElementById('replaceLessonPickRow');
+            const pick = document.getElementById('replaceLessonPick');
+            const prevPick = keepPick ? pick.value : '0';
+            if (replaceLessonBlocks.length > 1) {
+                pick.innerHTML = replaceLessonBlocks.map((b, i) => `<option value="${i}">${escapeHtml(jSnip(b.text.split('\n')[0].replace(/[*#_>]/g, '').trim(), 70))}</option>`).join('');
+                pick.value = prevPick && Number(prevPick) < replaceLessonBlocks.length ? prevPick : '0';
+                pickRow.classList.remove('hidden');
+            } else {
+                pickRow.classList.add('hidden');
+            }
+            const box = document.getElementById('replaceLessonPreview');
+            const btn = document.getElementById('replaceLessonApplyBtn');
+            const block = replaceLessonBlocks[Number(pick.value) || 0];
+            if (!block) {
+                box.className = 'bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-500 italic';
+                box.innerHTML = 'Vorschau erscheint, sobald Text da ist.';
+                btn.disabled = true;
+                return;
+            }
+            const p = parseReplaceLessonBlock(block);
+            const row = (label, val) => `<div><span class="font-extrabold text-indigo-700">${label}:</span> ${val ? escapeHtml(jSnip(val.replace(/\s*\n\s*/g, ' · '), 220)) : '<span class="text-slate-400 italic">leer</span>'}</div>`;
+            box.className = 'bg-white border-2 border-indigo-300 rounded-xl p-2.5 text-slate-800 flex flex-col gap-1 leading-snug';
+            box.innerHTML = `<div class="font-extrabold text-slate-900">Vorschau</div>`
+                + row('Titel', p.title + (block.hasTitle ? '' : ' (bleibt)'))
+                + row('Vorbereiten', p.prep.join(' · '))
+                + row('Einstieg', p.einstieg)
+                + row('Hauptteil', p.hauptteil)
+                + row('Schluss', p.schluss)
+                + row('HA', p.homework)
+                + (p.dates && p.dates.length ? `<div class="text-amber-800">Datumszeilen werden ignoriert: die Lektion bleibt an ihrem Termin.</div>` : '');
+            btn.disabled = false;
+        }
+
+        async function formatReplaceLessonWithAi() {
+            const ta = document.getElementById('replaceLessonText');
+            const raw = ta.value.trim();
+            if (!raw) { showToast('Bitte zuerst Text einfügen oder eine Datei laden.'); return; }
+            const btn = document.getElementById('replaceLessonAiBtn');
+            const orig = btn.innerHTML;
+            btn.innerHTML = '<span>KI gliedert…</span>';
+            btn.disabled = true;
+            const prompt = `Forme den folgenden Unterrichtstext in GENAU EINE 45-Minuten-Lektion um (Sekundarstufe I, Kanton Zürich). Ignoriere Einleitungen und Dokumenttitel.
+Nutze exakt dieses Format:
+Lektion 1: [Kurzer Stundentitel]
+Vorbereiten:
+- [Drucken:/Zeigen:/Digital:/Material: …]
+Einstieg: [Falls erkennbar, sonst weglassen]
+Hauptteil: [Inhalt / Aufgaben / Material]
+Schluss: [Falls erkennbar, sonst weglassen]
+HA: [Falls Hausaufgaben erwähnt sind, sonst weglassen]
+
+Regeln für «Vorbereiten»: eine Zeile pro Punkt, mit «- » beginnen. Drucken: = Blatt und Anzahl; Zeigen: = nur projizieren; Digital: = Apps, Fragen, Medien; Material: = mitnehmen oder bereitlegen. Nenne nur Blätter und Material, die im Text vorkommen. Erfinde nichts. Nicht benötigte Zeilen weglassen; ohne Vorbereitung den ganzen Block weglassen. Behalte alle Inhalte, Seitenzahlen und Aufgabennummern.
+
+Keine Einleitung, kein Schlusswort.
+
+Text:\n${raw.slice(0, 14000)}`;
+            try {
+                ta.value = (await callGeminiUnified(prompt)).trim();
+                renderReplaceLessonPreview();
+                showToast('Text in Einstieg / Hauptteil / Schluss gegliedert. Bitte Vorschau prüfen.');
+            } catch (err) {
+                showToast('KI-Fehler: ' + err.message);
+            } finally {
+                btn.innerHTML = orig;
+                btn.disabled = false;
+                refreshIcons();
+            }
+        }
+
+        function applyReplaceLesson() {
+            if (!activeLessonKey) return;
+            const block = replaceLessonBlocks[Number(document.getElementById('replaceLessonPick').value) || 0];
+            if (!block) return;
+            const p = parseReplaceLessonBlock(block);
+            document.getElementById('editLessonTitle').value = p.title || '';
+            document.getElementById('editPhaseEinstieg').innerHTML = plainOrHtmlToEditorHtml(p.einstieg);
+            document.getElementById('editPhaseHauptteil').innerHTML = plainOrHtmlToEditorHtml(p.hauptteil);
+            document.getElementById('editPhaseSchluss').innerHTML = plainOrHtmlToEditorHtml(p.schluss);
+            document.getElementById('editLessonHomework').value = p.homework || '';
+            // «Vorbereiten» komplett ersetzen, übrige Pendenzen bleiben
+            tempLessonTodos = [
+                ...tempLessonTodos.filter(t => !t.prep),
+                ...p.prep.map((text, i) => ({ id: Date.now() + i + Math.random(), text, done: false, prep: true }))
+            ];
+            renderModalTodosList();
+            renderPrepList(true);
+            requestAnimationFrame(() => document.querySelectorAll('#lessonModal [data-autogrow]').forEach(autoGrow));
+            updateParallelPreview();
+            markChangeReason('Inhalt ersetzt');
+            if (!commitLessonModal()) return;
+            renderCalendar();
+            saveAllState();
+            if (!document.getElementById('notesViewSection').classList.contains('hidden')) renderNotesOverview();
+            closeReplaceLessonDialog();
+            showToast('Lektion komplett ersetzt und gespeichert!');
+        }
+
         function openTemplatePicker() {
             if (!activeLessonKey) return;
             document.getElementById('tplPicker')?.remove();
@@ -11245,7 +11446,7 @@ ${listing}`;
     </script>
 <script>
 /* Feedback: öffnet das anonyme Tally-Formular (App, Version und Gerät werden mitgegeben, keine Personendaten) */
-function openAppFeedback(){var q=new URLSearchParams({app:'sekplaner',version:'21.25',geraet:(navigator.userAgent||'').slice(0,120)});window.open('https://tally.so/r/GeR9re?'+q.toString(),'_blank','noopener');}
+function openAppFeedback(){var q=new URLSearchParams({app:'sekplaner',version:'21.26',geraet:(navigator.userAgent||'').slice(0,120)});window.open('https://tally.so/r/GeR9re?'+q.toString(),'_blank','noopener');}
 
 /* ===== Zurück-Geste (Handy): ein Schritt zurück statt App schliessen ===== */
 (function(){

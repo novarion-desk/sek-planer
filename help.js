@@ -81,6 +81,7 @@
     { a: 'Lektion planen', t: 'Stundenthema', s: '#editLessonTitle', x: 'Das Thema oder der Fokus dieser Lektion in einem Satz.' },
     { a: 'Lektion planen', t: 'Vorlage einfügen', s: '[onclick*="openTemplatePicker"]', x: 'Fügt eine gespeicherte Vorlage in diese Lektion ein.' },
     { a: 'Lektion planen', t: 'Als Vorlage speichern', s: '[onclick*="saveLessonAsTemplate"]', x: 'Speichert diese Lektion als Vorlage, um sie später wiederzuverwenden.' },
+    { a: 'Lektion planen', t: 'Inhalt komplett ersetzen', s: '#replaceLessonBtn', x: 'Befüllt nur diese Lektion neu: Text einfügen oder Datei hineinziehen (z. B. aus NotebookLM / Gemini). Ersetzt Einstieg, Hauptteil, Schluss, HA und Vorbereiten; Datum, Unit und Dateien bleiben. Die alte Fassung findest du unter «Frühere Versionen».' },
     { a: 'Lektion planen', t: 'Einstieg, Hauptteil, Schluss', s: '#editPhaseEinstieg, #editPhaseHauptteil, #editPhaseSchluss', x: 'Der Ablauf der Lektion in drei Phasen. Du kannst fett, kursiv, unterstrichen und mit Aufzählungen schreiben.' },
     { a: 'Lektion planen', t: 'KI-Phase wählen', s: '#aiPhaseEinstieg, #aiPhaseHauptteil, #aiPhaseSchluss', x: 'Wählt, für welche Phase die KI einen Vorschlag machen soll.' },
     { a: 'Lektion planen', t: 'Freier Auftrag', s: '#aiPhaseFrei', x: 'Die KI macht genau das, was du in das Feld schreibst, ohne feste Phase.' },

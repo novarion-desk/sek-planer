@@ -1,5 +1,8 @@
 # Änderungen
 
+## Version 21.26 – 11.12.2026
+- Neu: Knopf **«Inhalt komplett ersetzen»** in jeder Lektion (neben den Vorlagen). Text einfügen oder eine Datei (Word, PDF, Text) hineinziehen, und nur diese eine Lektion wird neu befüllt, ohne Umweg über den Sequenz-Import. Ersetzt werden Einstieg, Hauptteil, Schluss, HA und Vorbereiten, der Titel nur, wenn der Text mit «Lektion …: Titel» beginnt. Datum, Unit, Gefäss, Prüfung, Dateien, Pendenzen und «HA auf heute» bleiben. Stehen mehrere Lektionen im Text, wählst du eine aus. «Mit KI gliedern» ordnet ungegliederten Text in die Abschnitte. Eine Vorschau zeigt vorher, was übernommen wird; die alte Fassung bleibt unter «Frühere Versionen».
+
 ## Version 21.25 – 02.12.2026
 - Prüfungen-Ansicht: Neben **«Alle»** gibt es jetzt **«Keine»** für Fächer und Klassen. Damit wählst du zuerst alles ab und hakst dann nur das Gewünschte an. Die Filter funktionieren jetzt auch in der Demo.
 
